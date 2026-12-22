@@ -34,6 +34,7 @@ class Bosco extends Component {
         onArrive: (id) => this.arrive(id),
         onObject: (id) => this.touch(id),
         tags: () => this.tagEls, sign: () => this.signEl,
+        bar: { get offsetHeight() { return self.barEl?.offsetHeight ?? 0; } },
         dialog: { get offsetHeight() { return self.dialogEl ? self.dialogEl.offsetHeight + 16 : 190; } },
       });
     } catch (err) {
@@ -42,7 +43,11 @@ class Bosco extends Component {
     }
   }
   componentDidUpdate(_, before) {
-    if (this.forest) this.forest.setNight(this.state.night);
+    const { night, book, diary } = this.state;
+    if (night !== before.night) this.forest?.setNight(night);
+    if ((book || diary) !== (before.book || before.diary)) {
+      this.forest?.setPaused?.(book || diary);
+    }
     if (this.state.book && !before.book) this.book.showModal();
     if (this.state.diary && !before.diary) this.diaryEl.focus();
     if (!this.state.diary && before.diary) this.focus();
@@ -161,9 +166,9 @@ class Bosco extends Component {
     </div>`;
   }
   renderPath() {
-    return html`<div class="path">
+    return html`<div class="path" ref=${(el) => { this.barEl = el; }}>
       <nav aria-label="Tappe del sentiero">${this.stops().map((id) => html`<button key=${id} class=${'quiet light' + (id === this.state.near ? ' near' : '')} onClick=${() => this.show(id)}>${this.nameOf(id)}</button>`)}</nav>
-      <p class="wide">Scorri, trascina o usa le frecce per camminare. Più vai a destra, più torni indietro nel tempo.</p>
+      ${!this.state.failed && html`<p class="wide">Scorri, trascina o usa le frecce per camminare. Più vai a destra, più torni indietro nel tempo.</p>`}
     </div>`;
   }
   renderTree(tree) {
@@ -206,14 +211,15 @@ class Bosco extends Component {
   }
   renderHerbarium() {
     const { repos } = this.props.data;
-    const featured = ['openpedal', 'easyserver', 'rag'];
+    const featured = repos.filter((r) => r.featured);
     const groups = [
-      ['Da dove cominciare', featured.map((id) => this.repo(id)).filter(Boolean)],
-      ['Gli altri alberi', repos.filter((r) => !featured.includes(r.id))],
+      ['Da dove cominciare', featured],
+      [featured.length ? 'Gli altri alberi' : 'Tutti gli alberi', repos.filter((r) => !r.featured)],
     ];
-    const trees = this.chapters()[0].items;
+    const trees = new Map(this.chapters()[0].items.map((t) => [t.key, t.src]));
     const visit = (id) => {
       this.book.close();
+      this.setState({ book: false });
       this.focus();
       this.show(id);
     };
@@ -226,9 +232,9 @@ class Bosco extends Component {
       ${groups.map(([title, entries]) => entries.length > 0 && html`<section key=${title}>
         <h3>${title}</h3>
         ${entries.map((r) => html`<article key=${r.id}>
-          <img alt="" src=${trees.find((t) => t.key === r.id).src} />
+          <img alt="" src=${trees.get(r.id)} />
           <div>
-            <strong>${r.id === 'rag' ? 'RAG Explainer' : this.nameOf(r.id)}</strong> <b>${r.language}</b>
+            <strong>${r.title || this.nameOf(r.id)}</strong> <b>${r.language}</b>
             <p>${r.summary}</p>
             <button aria-label=${'Vai all’albero di ' + r.name} onClick=${() => visit(r.id)}>Vai all’albero →</button>
             <a href=${GITHUB + '/' + r.name} aria-label=${'Codice di ' + r.name + ' su GitHub'} target="_blank" rel="noopener">Codice ↗</a>
@@ -258,7 +264,7 @@ class Bosco extends Component {
       <button class="label" tabindex="-1" ref=${(el) => { this.labelEl = el; }} onClick=${() => near && this.show(near)}>${this.nameOf(near)}</button>
       ${mode === 'intro' && html`<div class="cover">
         <div class="intro">
-          <small>Software engineer  ·  Milano</small>
+          <small>Software engineer</small>
           <h1>Valerio Bosco</h1>
           <p>Ho trasformato un telefono in un server e scritto pedali per chitarra in Rust. Qui ogni progetto cresce come un albero, un commit alla volta.</p>
           <div class="choices">
