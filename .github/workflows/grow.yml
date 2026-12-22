@@ -1,0 +1,27 @@
+name: Grow the forest
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: grow
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/update-forest.mjs
+      - name: Commit and rebuild the site
+        run: |
+          if git diff --quiet data/forest.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(data): grow the forest' data/forest.json
+          git push
+          # un push fatto con GITHUB_TOKEN non fa ripartire Pages da solo
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

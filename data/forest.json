@@ -1,0 +1,393 @@
+{
+  "about": [
+    "Ciao, sono Valerio. Mi interessa il codice in tutte le sue applicazioni.",
+    "Qui trovi pedali per chitarra scritti in Rust, un telefono diventato server, agenti che vivono nel desktop.",
+    "Il sentiero parte da oggi e torna indietro fino al 2022. Di notte, poi, si vedono cose che di giorno non ci sono."
+  ],
+  "repos": [
+    {
+      "id": "sito",
+      "name": "valerio-bosco.github.io",
+      "kind": "sprout",
+      "x": 6.4,
+      "z": 2.5,
+      "language": null,
+      "commits": 1,
+      "files": 1,
+      "born": "2026-12-22",
+      "last": "2026-12-22",
+      "summary": "Il sito in cui stai camminando. È stato piantato il 22 dicembre 2026: per ora è solo un germoglio.",
+      "languages": [],
+      "log": [
+        [
+          "2026-12-22",
+          "Initial commit"
+        ]
+      ],
+      "emblem": null
+    },
+    {
+      "id": "openpedal",
+      "name": "openPedal",
+      "x": 11.2,
+      "z": -2.2,
+      "language": "Rust",
+      "second": "Swift",
+      "commits": 95,
+      "files": 178,
+      "born": "2026-11-08",
+      "last": "2026-11-24",
+      "summary": "Effetti per chitarra in tempo reale, senza DAW. Il suono si costruisce come un grafo di pedali in un editor a nodi, e da pedali esistenti se ne creano di nuovi.",
+      "languages": [
+        "Rust",
+        "Swift",
+        "TypeScript"
+      ],
+      "log": [
+        [
+          "2026-11-24",
+          "test(graph): add golden renders for the Cryogen presets"
+        ],
+        [
+          "2026-11-24",
+          "revert(ios): drop the iPad speaker output"
+        ],
+        [
+          "2026-11-24",
+          "fix(ios): read the guitar channel of the Scarlett after a hot-plug"
+        ]
+      ],
+      "emblem": "pedal",
+      "object": "un pedale per chitarra",
+      "play": "Click. Distorsione accesa: adesso il bosco suona un po’ più sporco.",
+      "touch": "il pedale"
+    },
+    {
+      "id": "attaccatearr",
+      "name": "attaccateARR",
+      "x": 19.4,
+      "z": -2.6,
+      "language": "Python",
+      "second": "Shell",
+      "commits": 18,
+      "files": 21,
+      "born": "2026-11-19",
+      "last": "2026-11-20",
+      "summary": "Un server multimediale casalingo descritto in Docker Compose, riproducibile e facile da spostare su un’altra macchina. Gira su easy-server, l’albero accanto.",
+      "languages": [
+        "Python",
+        "YAML",
+        "Shell"
+      ],
+      "log": [
+        [
+          "2026-11-20",
+          "feat: stop seeding right after downloads complete"
+        ],
+        [
+          "2026-11-20",
+          "feat: cap qBittorrent upload so seeding does not starve streaming"
+        ],
+        [
+          "2026-11-20",
+          "feat: keep Jellyfin trickplay and chapter image extraction off"
+        ]
+      ],
+      "emblem": "tv",
+      "object": "un televisore",
+      "play": "Si accende da solo. Stasera danno un film, a quanto pare.",
+      "touch": "il televisore"
+    },
+    {
+      "id": "easyserver",
+      "name": "easy-server",
+      "x": 25.6,
+      "z": -1.9,
+      "language": "Python",
+      "second": "C",
+      "commits": 20,
+      "files": 29,
+      "born": "2026-11-19",
+      "last": "2026-11-20",
+      "summary": "Un Redmi Note 8 trasformato in un piccolo server domestico con Linux vero, comprese le patch al kernel che servono per farlo andare.",
+      "languages": [
+        "Patch kernel",
+        "Python",
+        "Shell"
+      ],
+      "log": [
+        [
+          "2026-11-20",
+          "docs: add CLAUDE.md handoff with access, workflows and open issues"
+        ],
+        [
+          "2026-11-19",
+          "docs: record boot-time clock and DNS fix"
+        ],
+        [
+          "2026-11-19",
+          "docs: mark project as paused and list pending work"
+        ]
+      ],
+      "emblem": "phone",
+      "object": "un telefono che fa da server",
+      "play": "Vibra, ma non è una chiamata: è un server che ti saluta.",
+      "touch": "il telefono"
+    },
+    {
+      "id": "podglass",
+      "name": "podglass",
+      "x": 33.4,
+      "z": -2.4,
+      "language": "Python",
+      "second": "QML",
+      "commits": 100,
+      "files": 151,
+      "born": "2026-11-09",
+      "last": "2026-11-12",
+      "summary": "Gli AirPods Pro 2 su NixOS e Hyprland, come funzionano su iPhone: la scheda quando apri la custodia, la batteria di ogni auricolare, la connessione automatica.",
+      "languages": [
+        "Python",
+        "QML",
+        "HTML"
+      ],
+      "log": [
+        [
+          "2026-11-12",
+          "chore: ship our renders in the package, keep third-party references out of the repo"
+        ],
+        [
+          "2026-11-12",
+          "docs: record the reference-matched model, card animations and WebP fix"
+        ],
+        [
+          "2026-11-12",
+          "merge: 3D model rounds 6+ (reference-matched case and pods), card animations, WebP plugin"
+        ]
+      ],
+      "emblem": "pods",
+      "object": "una custodia per auricolari",
+      "play": "Clic. La custodia si apre e l’auricolare destro cerca subito il sinistro.",
+      "touch": "la custodia"
+    },
+    {
+      "id": "oring",
+      "name": "oring",
+      "x": 41.6,
+      "z": -2,
+      "language": "Python",
+      "second": "QML",
+      "commits": 18,
+      "files": 58,
+      "born": "2026-10-11",
+      "last": "2026-10-12",
+      "summary": "Un pannello per parlare con qualsiasi agente AI dal desktop Hyprland, da Claude Code a un modello locale, e fargli usare finestre e schermo.",
+      "languages": [
+        "Python",
+        "QML",
+        "Nix",
+        "TOML"
+      ],
+      "log": [
+        [
+          "2026-10-12",
+          "docs(plan): close step s8 after the access level went live"
+        ],
+        [
+          "2026-10-12",
+          "feat(daemon): add an access level only an administrator can raise"
+        ],
+        [
+          "2026-10-11",
+          "feat(ui): add the access rules screen to the panel"
+        ]
+      ],
+      "emblem": "ring",
+      "object": "un anello luminoso",
+      "play": "L’anello si illumina: c’è un agente in ascolto.",
+      "touch": "l’anello"
+    },
+    {
+      "id": "meetit",
+      "name": "meet-it",
+      "x": 48.6,
+      "z": -2.6,
+      "language": "Python",
+      "second": null,
+      "commits": 5,
+      "files": 61,
+      "born": "2026-03-15",
+      "last": "2026-04-04",
+      "summary": "Trasforma le registrazioni delle riunioni in conoscenza che si può cercare: carichi l’audio e ricevi trascrizione, riassunto, decisioni e cose da fare.",
+      "languages": [
+        "Python",
+        "YAML"
+      ],
+      "log": [
+        [
+          "2026-04-04",
+          "feat: initial form of dependency injection"
+        ],
+        [
+          "2026-03-17",
+          "fix: removed useless mp3"
+        ],
+        [
+          "2026-03-17",
+          "feat: added the groq provider"
+        ]
+      ],
+      "emblem": "mic",
+      "object": "un microfono",
+      "play": "Prova, prova. Tranquillo, non sto registrando.",
+      "touch": "il microfono"
+    },
+    {
+      "id": "cineforum",
+      "name": "cineforum-site",
+      "x": 56.2,
+      "z": -2,
+      "language": "Svelte",
+      "second": "Python",
+      "commits": 2,
+      "files": 56,
+      "born": "2025-10-05",
+      "last": "2025-10-09",
+      "summary": "Una piattaforma per gestire un cineforum tra amici: gruppi, proposte di film, estrazione pesata del prossimo titolo e recensioni.",
+      "languages": [
+        "Svelte",
+        "Python",
+        "YAML",
+        "TypeScript"
+      ],
+      "log": [
+        [
+          "2025-10-09",
+          "[ADD] joining mechanism works"
+        ],
+        [
+          "2025-10-05",
+          "[ADD] first commit"
+        ]
+      ],
+      "emblem": "reel",
+      "object": "una bobina di pellicola",
+      "play": "La bobina gira. Il prossimo film lo sceglie la sorte.",
+      "touch": "la bobina"
+    },
+    {
+      "id": "rag",
+      "name": "rag_explainer_framework",
+      "x": 62.4,
+      "z": -2.6,
+      "language": "Python",
+      "second": "HTML",
+      "commits": 2,
+      "files": 4,
+      "born": "2025-04-14",
+      "last": "2025-04-14",
+      "summary": "Un framework per spiegare le risposte di un sistema RAG: toglie una parola alla volta e misura quanto cambia il risultato.",
+      "languages": [
+        "Python",
+        "HTML"
+      ],
+      "log": [
+        [
+          "2025-04-14",
+          "first commit of the explainer"
+        ],
+        [
+          "2025-04-14",
+          "first commit"
+        ]
+      ],
+      "emblem": "books",
+      "object": "una pila di libri",
+      "play": "Le pagine si sfogliano da sole. Prova a togliere una parola e guarda cosa cambia.",
+      "touch": "la pila di libri"
+    },
+    {
+      "id": "actionstest",
+      "name": "actions-test",
+      "x": 69.6,
+      "z": -2,
+      "language": "JavaScript",
+      "second": null,
+      "commits": 8,
+      "files": 39,
+      "born": "2022-07-17",
+      "last": "2022-07-17",
+      "summary": "Il più antico tra gli alberi pubblici: un’app in Express che incrocia Google Calendar e il meteo, usata per provare Docker e Kubernetes.",
+      "languages": [
+        "JavaScript",
+        "YAML",
+        "CSS",
+        "Shell"
+      ],
+      "log": [
+        [
+          "2022-07-17",
+          "che te o dico a fa"
+        ],
+        [
+          "2022-07-17",
+          "sadasda"
+        ],
+        [
+          "2022-07-17",
+          "cvzcvz"
+        ]
+      ],
+      "emblem": "helm",
+      "object": "un timone",
+      "play": "Il timone di Kubernetes. Gira, ma la rotta è del 2022.",
+      "touch": "il timone"
+    }
+  ],
+  "stones": [
+    {
+      "x": 8.3,
+      "text": "2026"
+    },
+    {
+      "x": 52.7,
+      "text": "2025"
+    },
+    {
+      "x": 66.2,
+      "text": "2022"
+    }
+  ],
+  "creatures": [
+    {
+      "id": "funghi",
+      "name": "I funghi accesi",
+      "x": 45.4,
+      "z": 3.1,
+      "line": "Di giorno qui non c’è niente. Questi funghi si accendono solo quando scende la notte."
+    },
+    {
+      "id": "gufo",
+      "name": "Il gufo",
+      "x": 52.7,
+      "z": null,
+      "line": "Un gufo. Mi guarda come se avessi appena fatto push direttamente su main."
+    },
+    {
+      "id": "volpe",
+      "name": "La volpe",
+      "x": 74.9,
+      "z": 0.2,
+      "line": "Una volpe. Credo faccia la guardia alla nebbia: oltre ci sono i progetti che non racconto ancora."
+    }
+  ],
+  "camp": {
+    "x": 1.2,
+    "z": -0.6
+  },
+  "grove": {
+    "x": 80,
+    "z": -3
+  },
+  "groveTrees": 16
+}
