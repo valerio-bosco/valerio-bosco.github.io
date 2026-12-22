@@ -1,29 +1,31 @@
 # valerio-bosco.github.io
 
-Un bosco in pixel art da esplorare: ogni albero è una mia repo pubblica. https://valerio-bosco.github.io
+A pixel art forest to explore: every tree is one of my public repos. https://valerio-bosco.github.io
 
-## Come cresce un albero
+"Bosco" is Italian for "forest".
 
-- **Altezza**: commit e file.
-- **Tronco e muschio**: età della repo.
-- **Foglie**: quanto è recente l'ultimo commit.
-- **Specie**: linguaggio principale. I frutti indicano il secondo.
-- **Oggetto ai piedi**: il tema del progetto.
+## How a tree grows
 
-## Provarlo in locale
+- **Height**: commits and files.
+- **Trunk and moss**: age of the repo.
+- **Leaves**: how recent the last commit is.
+- **Species**: main language. The fruit shows the second one.
+- **Object at its foot**: what the project is about.
 
-Non c'è nulla da compilare:
+## Run it locally
+
+There is nothing to build:
 
 ```sh
 python3 -m http.server
 ```
 
-## Com'è fatto
+## How it works
 
-- `data/forest.json`: progetti, testi e posizioni.
-- `assets/sprites.js`: disegna la pixel art. `assets/forest.js`: la scena 3D. `assets/app.js`: dialoghi, cartello e diario.
-- `scripts/update-forest.mjs`: aggiorna commit, file e ultimi messaggi. Gira ogni notte con `.github/workflows/grow.yml`.
+- `data/forest.json`: projects, texts and positions.
+- `assets/sprites.js` draws the pixel art, `assets/forest.js` is the 3D scene, `assets/app.js` has the dialogues, the sign and the journal.
+- `scripts/update-forest.mjs` updates commits, files and latest messages. It runs every night through `.github/workflows/grow.yml`.
 
-Per piantare un albero si aggiunge una voce a `repos` in `data/forest.json`, con una `x` libera lungo il sentiero.
+To plant a tree, add an entry to `repos` in `data/forest.json`, with a free `x` along the path.
 
-Librerie incluse in `assets/vendor`: three.js r160 (MIT), Preact 10.29.8 (MIT) con htm 3.1.1 (Apache-2.0). Font: Alegreya Sans e Grenze Gotisch (OFL 1.1).
+Libraries in `assets/vendor`: three.js r160 (MIT), Preact 10.29.8 (MIT) with htm 3.1.1 (Apache-2.0). Fonts: Alegreya Sans and Grenze Gotisch (OFL 1.1).
