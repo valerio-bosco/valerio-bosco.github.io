@@ -407,7 +407,7 @@
         // primo piano: la terra sta appena sopra il dialogo e la cima della chioma può uscire dall'inquadratura
         const floor = H - (opts.dialog ? opts.dialog.offsetHeight : 170) - (sel.id === 'bosco-fitto' ? 105 : sel.id === 'chi-sono' ? 64 : narrow ? 44 : 40);
         const ppu = Math.min(floor / (sel.height * 0.8), (W * (narrow ? 0.98 : 0.6)) / clamp(sel.width, narrow ? 5.4 : 4, 10), H * 0.18);
-        const dist = Math.max(7.5, H / (2 * tan * ppu)), mid = sel.height / 2, side = sel.sign && !narrow;
+        const dist = Math.max(7.5, H / (2 * tan * ppu)), mid = sel.height / 2, side = sel.sign && !compact();
         to = { x: sel.sign ? sel.x : (sel.x + heroX) / 2, y: mid + 0.6, z: sel.z + dist, ly: mid, ox: side ? W * 0.17 : 0, oy: H / 2 + mid * ppu - floor };
       } else {
         // a passeggio: se lo schermo è basso la barra delle tappe coprirebbe il sentiero, e la scena sale quanto basta
@@ -439,7 +439,7 @@
       });
 
       // foschia e stormo
-      haze.forEach((m) => { m.material.map.offset.x = time * m.userData.speed; });
+      haze.forEach((m) => { m.visible = scale > 0.7; m.material.map.offset.x = time * m.userData.speed; }); // sui dispositivi lenti la foschia è la prima a sparire
       const flight = (time % 46) / 46;
       flock.forEach((m) => {
         const { dx, dy, i } = m.userData;
@@ -476,12 +476,14 @@
     }
     // Commit appesi ai rami e cartello: elementi della pagina ancorati a punti del mondo, così seguono la parallasse.
     const at = (x, y, z) => { const p = new T.Vector3(x, y, z).project(camera); return [(p.x * 0.5 + 0.5) * W, (0.5 - p.y * 0.5) * H]; };
+    // Impaginazione compatta: la decide il foglio di stile nascondendo il cartello.
+    const compact = () => { const sign = opts.sign && opts.sign(); return W < 760 || !!sign && sign.offsetWidth === 0; };
     function placeOnTree(sel) {
-      const on = sel && arrived === sel.id && sel.sign, narrow = W < 760, tags = opts.tags ? opts.tags().filter(Boolean) : [], sign = opts.sign && opts.sign();
+      const on = sel && arrived === sel.id && sel.sign, narrow = compact(), tags = opts.tags ? opts.tags().filter(Boolean) : [], sign = opts.sign && opts.sign();
       if (sign) {
         if (on) {
           const [x, y] = at(sel.stand + 0.8, 0, sel.standZ - 0.2), w = sign.offsetWidth, h = sign.offsetHeight;
-          sign.style.transform = `translate(${clamp(Math.max(x, W * 0.58), 12, W - w - 24)}px, ${Math.max(12, y - h)}px)`;
+          sign.style.transform = `translate(${clamp(Math.max(x, W * 0.58), 12, W - w - 24)}px, ${y - h}px)`;
         }
         sign.style.opacity = on ? 1 : 0; sign.style.visibility = on ? 'visible' : 'hidden';
       }

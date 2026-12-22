@@ -123,6 +123,19 @@ test('setPaused ferma e riprende il disegno', () => {
   s.forest.setPaused(false); s.run(0.5); assert.ok(s.stats.frames > frames);
 });
 
+for (const calm of [false, true]) {
+  test(`goTo durante la pausa riparte alla ripresa, anche sullo stesso albero${calm ? ' (movimento ridotto)' : ''}`, () => {
+    const s = setup({ calm });
+    for (const round of [1, 2]) {
+      s.forest.setPaused(true); s.forest.goTo('rag'); s.run(1);
+      assert.equal(s.events.arrived.length, round - 1);
+      s.forest.setPaused(false); s.run(8, () => s.events.arrived.length === round);
+      assert.equal(s.events.arrived.length, round);
+      s.forest.release(); s.run(1);
+    }
+  });
+}
+
 test('un gesto annullato dal telefono non resta attaccato', () => {
   const s = setup({ width: 390, height: 760 });
   s.forest.enter(); s.run(1);
