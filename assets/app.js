@@ -19,7 +19,7 @@ function formatSpan(months) {
 }
 
 class Bosco extends Component {
-  state = { mode: 'intro', open: null, near: null, night: false, failed: false, arrived: false, lines: [], page: 0, chars: 0, diary: false, found: {} };
+  state = { mode: 'intro', book: false, open: null, near: null, night: false, failed: false, arrived: false, lines: [], page: 0, chars: 0, diary: false, found: {} };
   tagEls = [];
 
   componentDidMount() {
@@ -43,6 +43,7 @@ class Bosco extends Component {
   }
   componentDidUpdate(_, before) {
     if (this.forest) this.forest.setNight(this.state.night);
+    if (this.state.book && !before.book) this.book.showModal();
     if (this.state.diary && !before.diary) this.diaryEl.focus();
     if (!this.state.diary && before.diary) this.focus();
   }
@@ -154,7 +155,8 @@ class Bosco extends Component {
     const keys = [...repos.map((r) => r.id), ...repos.filter((r) => r.emblem).map((r) => 'obj:' + r.id), ...creatures.map((c) => c.id)];
     return html`<div class=${open ? 'top away' : 'top'}>
       <button class="name" aria-label="Valerio Bosco, chi sono" onClick=${() => this.show('chi-sono')}>Valerio Bosco</button>
-      <button class="quiet" onClick=${() => { if (night && this.creature(open)) this.hide(); this.setState({ night: !night }); }}>${night ? 'Tramonto' : 'Notte'}</button>
+      ${!open && html`<button class="quiet" onClick=${() => this.setState({ book: true })}>Erbario</button>`}
+      ${!this.state.failed && html`<button class="quiet" onClick=${() => { if (night && this.creature(open)) this.hide(); this.setState({ night: !night }); }}>${night ? 'Tramonto' : 'Notte'}</button>`}
       <button class="quiet" onClick=${() => this.setState({ diary: true })}>Diario ${keys.filter((k) => found[k]).length}/${keys.length}</button>
     </div>`;
   }
@@ -202,6 +204,40 @@ class Bosco extends Component {
       </div>
     </section>`;
   }
+  renderHerbarium() {
+    const { repos } = this.props.data;
+    const featured = ['openpedal', 'easyserver', 'rag'];
+    const groups = [
+      ['Da dove cominciare', featured.map((id) => this.repo(id)).filter(Boolean)],
+      ['Gli altri alberi', repos.filter((r) => !featured.includes(r.id))],
+    ];
+    const trees = this.chapters()[0].items;
+    const visit = (id) => {
+      this.book.close();
+      this.focus();
+      this.show(id);
+    };
+    return html`<dialog class="book" aria-labelledby="book-title" ref=${(el) => { this.book = el; }}
+      onClose=${() => this.setState({ book: false })} onKeyDown=${(e) => e.stopPropagation()}>
+      <header>
+        <div><small>Valerio Bosco · ${repos.length} progetti</small><h2 id="book-title">Erbario</h2></div>
+        <button class="quiet" onClick=${() => this.book.close()}>Chiudi ×</button>
+      </header>
+      ${groups.map(([title, entries]) => entries.length > 0 && html`<section key=${title}>
+        <h3>${title}</h3>
+        ${entries.map((r) => html`<article key=${r.id}>
+          <img alt="" src=${trees.find((t) => t.key === r.id).src} />
+          <div>
+            <strong>${r.id === 'rag' ? 'RAG Explainer' : this.nameOf(r.id)}</strong> <b>${r.language}</b>
+            <p>${r.summary}</p>
+            <button aria-label=${'Vai all’albero di ' + r.name} onClick=${() => visit(r.id)}>Vai all’albero →</button>
+            <a href=${GITHUB + '/' + r.name} aria-label=${'Codice di ' + r.name + ' su GitHub'} target="_blank" rel="noopener">Codice ↗</a>
+          </div>
+        </article>`)}
+      </section>`)}
+    </dialog>`;
+  }
+
   renderDiary() {
     const { found } = this.state, close = () => this.setState({ diary: false });
     return html`<div class="veil" onClick=${(e) => e.target === e.currentTarget && close()}>
@@ -220,17 +256,24 @@ class Bosco extends Component {
     return html`<main class=${'stage' + (failed ? ' no3d' : '')} tabindex="0" aria-label="Il bosco di Valerio" ref=${(el) => { this.rootEl = el; }} onKeyDown=${(e) => this.onKey(e)}>
       <div class="scene" ref=${(el) => { this.sceneEl = el; }}></div>
       <button class="label" tabindex="-1" ref=${(el) => { this.labelEl = el; }} onClick=${() => near && this.show(near)}>${this.nameOf(near)}</button>
-      ${mode === 'intro' && html`<div class="intro">
-        <h1>Valerio Bosco</h1>
-        <p>Ogni albero di questo bosco è un mio progetto. Più ci ho lavorato, più è cresciuto.</p>
-        <button class="primary" onClick=${() => this.enter()}>Entra nel bosco</button>
-      </div>`}
+      ${mode === 'intro' && html`<div class="cover">
+        <div class="intro">
+          <small>Software engineer  ·  Milano</small>
+          <h1>Valerio Bosco</h1>
+          <p>Ho trasformato un telefono in un server e scritto pedali per chitarra in Rust. Qui ogni progetto cresce come un albero, un commit alla volta.</p>
+          <div class="choices">
+            <button class="primary" onClick=${() => this.enter()}>Entra nel bosco →</button>
+            <button class="index-btn" onClick=${() => this.setState({ book: true })}>Sfoglia i progetti</button>
+          </div>
+          <a href=${GITHUB} target="_blank" rel="noopener">GitHub ↗</a>
+        </div></div>`}
+      ${this.state.book && this.renderHerbarium()}
       ${mode === 'walk' && this.renderTop()}
       ${mode === 'walk' && !open && this.renderPath()}
       ${tree && this.renderTree(tree)}
       ${open && arrived && this.renderDialog(tree)}
       ${diary && this.renderDiary()}
-      ${failed && !open && mode === 'walk' && html`<p class="notice">Questo browser non riesce a disegnare il bosco in 3D. I progetti restano tutti raggiungibili: scegli una tappa dal sentiero in basso.</p>`}
+      ${failed && !open && mode === 'walk' && html`<p class="notice">Vista 2D · Scegli una tappa in basso o sfoglia l’Erbario.</p>`}
     </main>`;
   }
 }
