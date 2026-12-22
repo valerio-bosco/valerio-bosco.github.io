@@ -86,6 +86,7 @@
       m.castShadow = !!(o && o.shadow);
       m.frustumCulled = false;
       scene.add(m);
+      return m;
     }
     const glowCanvas = (() => { const c = S.canvas(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
     const glowTex = texture(glowCanvas); glowTex.magFilter = T.LinearFilter;
@@ -194,7 +195,20 @@
     const reeds = [S.tuft(11, S.RAMPS.far, 40, 34), S.bush(12, S.RAMPS.far, 56, 30), S.fern(13, S.RAMPS.far)];
     const reedPlaces = reeds.map(() => []);
     for (let x = WORLD.x0; x < WORLD.x1; x += 4.2 + r() * 5) reedPlaces[(r() * 3) | 0].push([x, -0.9, 7.6 + r() * 1.6, 0.9 + r() * 0.5, r() < 0.5]);
-    reeds.forEach((c, i) => scatter(c, reedPlaces[i], 0.12));
+    // Tutto ciò che sta davanti al viandante: nei primi piani si dissolve, per non coprire l'albero.
+    const front = [], inFront = (m, wide) => { m.material.transparent = true; front.push({ m, wide }); };
+    reeds.forEach((c, i) => inFront(scatter(c, reedPlaces[i], 0.12)));
+
+    // ---- Rovine ----
+    // z negativa: dietro gli alberi. Tra il sentiero e la riva: il viandante ci passa dietro. Oltre la riva: quinte fuori fuoco, solo se lo schermo è largo.
+    // Quelle basse davanti al sentiero sono più piccole: coprono le gambe, non il viso.
+    data.ruins.forEach(({ id, x, z, flip }) => {
+      const m = sprite(S.ruin(id), x, z > WORLD.front ? -0.7 : 0, z, { scale: z > 0 && z < WORLD.front && id !== 'arco' ? 0.85 : 1.25, shadow: z < 0 });
+      if (flip) { m.scale.x *= -1; m.material.side = T.DoubleSide; }
+      if (z > 0) inFront(m, z > WORLD.front);
+    });
+    const bough = S.bough(8);
+    data.boughs.forEach((x, i) => { const m = sprite(bough, x, 4.9, 7.4, { scale: 1.1, shadow: false }); if (i % 2) { m.scale.x *= -1; m.material.side = T.DoubleSide; } inFront(m, true); });
 
     // ---- Alberi dei progetti ----
     const targets = [], pickables = [];
@@ -239,9 +253,19 @@
 
     // Creature che compaiono solo di notte
     data.creatures.forEach((q) => {
-      const onSign = q.z === null, z = onSign ? pathZ(q.x) - 1.3 : q.z, y = onSign ? 1.02 : 0;
-      const t = addTarget(q.id, q.x, z, 2.2, 1.8, q.x - 1.7);
-      t.nightOnly = true; const m = sprite(S.creature(q.id), q.x, y, z, { shadow: false, scale: 1.15 }); t.meshes.push(m); t.body = m;
+      const isRuin = q.kind === 'ruin', onSign = q.z === null, z = onSign ? pathZ(q.x) - 1.3 : q.z, y = onSign ? 1.02 : 0;
+      const t = isRuin ? addTarget(q.id, q.x, z, 3.4, 3, q.x - 2.4) : addTarget(q.id, q.x, z, 2.2, 1.8, q.x - 1.7);
+      t.nightOnly = true;
+      if (isRuin) {
+        // la pietra c'è sempre: di notte si accende e si può raggiungere
+        t.meshes.push(sprite(S.ruin(q.id), q.x, 0, z, { scale: 1.25 }));
+        const light = S.ruinGlow(q.id);
+        t.body = new T.Mesh(footPlane(light.width, light.height), new T.MeshBasicMaterial({ map: texture(light), alphaTest: 0.02, transparent: true, fog: false }));
+        t.body.scale.setScalar(1.25); t.body.position.set(q.x, 0, z + 0.03); scene.add(t.body);
+        t.halo = glow(q.x, 1.9, z + 0.1, 4.5, q.glow, 0, 0.16); t.labelY = 3.8; t.far = 11.5 - z * 0.3;
+        return;
+      }
+      const m = sprite(S.creature(q.id), q.x, y, z, { shadow: false, scale: 1.15 }); t.meshes.push(m); t.body = m;
       t.halo = glow(q.x, y + 0.5, z + 0.1, q.id === 'funghi' ? 4 : 1.8, q.id === 'funghi' ? '#6ff2e0' : '#ffd890', 0, q.id === 'funghi' ? 0.7 : 0.25);
     });
     const here = (t) => !t.nightOnly || night > 0.6;
@@ -349,7 +373,7 @@
     const mouse = { x: 0, y: 0 }, soft = { x: 0, y: 0 }, cam = { x: 9.2, y: 6.2, z: 25, ly: 3.7, ox: 0, oy: 0 };
     let arrived = null, heroZ = pathZ(4.4), popId = null, popT = 9;
     let running = true, paused = false, raf = 0, last = 0, time = 0, slow = 0.016, frames = 0, stale = true, drawn = '';
-    let hoverAt = null, pointer = null, fling = 0;
+    let veil = 1, hoverAt = null, pointer = null, fling = 0;
     // Le ombre degli sprite non oscillano: si ridisegnano solo quando si muove chi le proietta, o il sole che segue la camera.
     renderer.shadowMap.autoUpdate = false;
     let shadowKey = '';
@@ -407,7 +431,7 @@
         // primo piano: la terra sta appena sopra il dialogo e la cima della chioma può uscire dall'inquadratura
         const floor = H - (opts.dialog ? opts.dialog.offsetHeight : 170) - (sel.id === 'bosco-fitto' ? 105 : sel.id === 'chi-sono' ? 64 : narrow ? 44 : 40);
         const ppu = Math.min(floor / (sel.height * 0.8), (W * (narrow ? 0.98 : 0.6)) / clamp(sel.width, narrow ? 5.4 : 4, 10), H * 0.18);
-        const dist = Math.max(7.5, H / (2 * tan * ppu)), mid = sel.height / 2, side = sel.sign && !compact();
+        const dist = Math.max(sel.far || 7.5, H / (2 * tan * ppu)), mid = sel.height / 2, side = sel.sign && !compact();
         to = { x: sel.sign ? sel.x : (sel.x + heroX) / 2, y: mid + 0.6, z: sel.z + dist, ly: mid, ox: side ? W * 0.17 : 0, oy: H / 2 + mid * ppu - floor };
       } else {
         // a passeggio: se lo schermo è basso la barra delle tappe coprirebbe il sentiero, e la scena sale quanto basta
@@ -435,8 +459,12 @@
       popT += dt;
       targets.forEach((t) => {
         if (t.emblem) { const on = t.id === popId && popT < 1.5 && !calm, u = popT / 1.5; t.emblem.position.y = 0.02 + (on ? Math.abs(Math.sin(u * Math.PI * 3)) * 0.8 * (1 - u) : 0); t.emblem.rotation.y = on ? (1 - Math.pow(1 - u, 3)) * Math.PI * 4 : 0; t.halo.scale.setScalar(t.id === popId && popT < 1.5 ? 2.6 + Math.sin(u * Math.PI) * 4 : 2.6); if (t.id === popId && popT < 1.5) t.halo.material.opacity = 0.9; else t.halo.material.opacity = lerp(0.1, 0.35, night); }
-        if (t.nightOnly) t.body.visible = here(t);
+        if (t.nightOnly) { t.body.visible = here(t); if (t.body.material.fog === false) t.body.material.opacity = clamp((night - 0.6) / 0.4, 0, 1); }
       });
+
+      // primo piano: sfuma quando si guarda qualcosa da vicino
+      veil = calm ? (sel ? 0 : 1) : lerp(veil, sel ? 0 : 1, ease(5, dt));
+      front.forEach(({ m, wide }) => { m.visible = veil > 0.03 && !(wide && narrow); m.material.opacity = veil; m.material.alphaTest = 0.5 * veil; });
 
       // foschia e stormo
       haze.forEach((m) => { m.visible = scale > 0.7; m.material.map.offset.x = time * m.userData.speed; }); // sui dispositivi lenti la foschia è la prima a sparire
@@ -470,7 +498,7 @@
       if (opts.label) {
         const t = lit && targets.find((q) => q.id === lit);
         if (t) {
-          const p = new T.Vector3(t.id === 'bosco-fitto' ? clamp(heroX + 2, t.x - 5, t.x + 5) : t.x, Math.min(t.height * 0.5 + 0.9, 3.4), t.z + 1).project(camera), bw = opts.label.offsetWidth;
+          const p = new T.Vector3(t.id === 'bosco-fitto' ? clamp(heroX + 2, t.x - 5, t.x + 5) : t.x, t.labelY || Math.min(t.height * 0.5 + 0.9, 3.4), t.z + 1).project(camera), bw = opts.label.offsetWidth;
           let x = (p.x * 0.5 + 0.5) * W - bw / 2, y = (0.5 - p.y * 0.5) * H;
           // in primo piano segue il puntatore, così non finisce dietro al cartello
           if (selected && pointer) { const b = host.getBoundingClientRect(); x = pointer.clientX - b.left - bw / 2; y = Math.max(12, pointer.clientY - b.top - opts.label.offsetHeight - 14); }
@@ -505,7 +533,7 @@
       });
     }
     // Tutto ciò che, con il movimento ridotto, può cambiare un fotogramma: se è uguale al precedente non si ridisegna.
-    const signature = () => [cam.x, cam.y, cam.z, cam.ly, cam.ox, cam.oy, soft.x, soft.y, heroX, heroZ, night, popId && popT < 1.6 ? popT : 0, ...targets.map((t) => t.glow || 0)].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join();
+    const signature = () => [veil, cam.x, cam.y, cam.z, cam.ly, cam.ox, cam.oy, soft.x, soft.y, heroX, heroZ, night, popId && popT < 1.6 ? popT : 0, ...targets.map((t) => t.glow || 0)].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join();
     function draw() {
       if (stale) resize();
       const pop = popId && popT < 1.6 ? popT.toFixed(2) : '', key = [sun.position.x, heroX.toFixed(2), heroZ.toFixed(2), hero.material.map.offset.x, facing, night > 0.6, pop].join();

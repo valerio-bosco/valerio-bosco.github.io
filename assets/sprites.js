@@ -346,7 +346,9 @@
   }
 
   // Creature della notte
-  const creature = (id) => art(CREATURES[id], { b: '#6b4a3a', d: '#3f2c30', l: '#a8825c', w: '#f6e6c8', y: '#ffd84a', k: '#1d1420', o: '#e8763a', r: '#b84a2a', c: '#7df2e0', t: '#2faeb0', s: '#d8fff0' });
+  const NIGHT_CREATURE = (id) => art(CREATURES[id], { b: '#6b4a3a', d: '#3f2c30', l: '#a8825c', w: '#f6e6c8', y: '#ffd84a', k: '#1d1420', o: '#e8763a', r: '#b84a2a', c: '#7df2e0', t: '#2faeb0', s: '#d8fff0' });
+  // Anche certe rovine di notte si svegliano: nel diario compaiono accese.
+  const creature = (id) => (RUINS[id] ? flat({ w: ruin(id).width, h: ruin(id).height, layers: [ruin(id), ruinGlow(id)] }) : NIGHT_CREATURE(id));
   const CREATURES = {
     gufo: ['.d........d.', '.dd......dd.', '.dbbbbbbbbd.', '.bwwwbbwwwb.', '.bwyywwyywb.', '.bwykwwkywb.', '.bbwwoowwbb.', 'dbblwoowlbbd', 'dbwlwwwwlwbd', 'dbblwllwlbbd', 'dbbwlwwlwbbd', '.dbblwwlbbd.', '..dbbbbbbd..', '...oo..oo...'],
     funghi: ['......cccc..........', '....ccscccc.........', '...ccccccscc...cc...', '...tctttctct..cscc..', '.....sww.....ccccsc.', '.cc..sww.....tctctt.', 'cscc.sww.......sw...', 'tctt.sww.......sw...', '.sw..sww..cc...sw...', '.sw..sww.tctt..sw...', '.sw..sww..sw...sw...'],
@@ -428,5 +430,148 @@
     return sf.done();
   }
 
-  window.BoscoSprites = { PPU, rng, hashText, RAMPS, SPECIES, FRUIT, growth, tree, projectTree, flat, conifer, tuft, fern, bush, flower, art, rock, milestone, signpost, lanternPost, campfire, sprout, emblem, creature, traveler, ground, cliff, skyline, haze, bird, canvas };
+  // ---- Rovine ---------------------------------------------------------------
+  // Pietra a blocchi: la forma dice quali pixel sono pieni, i blocchi danno le fughe, muschio ed edera crescono dove la pietra guarda il cielo.
+  const STONE = ['#29262f', '#474350', '#6e6a6e', '#9c9587', '#cfc5a6'].map(hex);
+  function masonry(w, h, seed, solid, block, o) {
+    o = Object.assign({ moss: 0.5, ivy: [], shade: () => 0 }, o);
+    const sf = surface(w, h), moss = RAMPS.oak, full = (x, y) => x >= 0 && x < w && y < h && y >= 0 && solid(x, y);
+    for (let x = 0; x < w; x++) {
+      let deep = 0; // pixel di pietra sopra questo, dall'ultimo vuoto
+      for (let y = 0; y < h; y++) {
+        if (!full(x, y)) { deep = 0; continue; }
+        const [id, seam] = block(x, y), n = noise2(x >> 1, y >> 1, seed);
+        let t = 2.1 + (noise2(id, 3, seed) - 0.5) * 1.3 + (n - 0.5) * 0.7 - (y / h) * 0.6 + o.shade(x, y);
+        if (seam) t -= 1.5;
+        if (!full(x - 1, y) || !full(x, y - 1)) t += 1.2;
+        if (!full(x + 1, y) || (!full(x, y + 1) && y < h - 1)) t -= 1.3;
+        let c = STONE[clamp(Math.round(t), 0, 4)];
+        const beard = noise2(x >> 1, 5, seed + 9) < o.moss ? 1 + noise2(x, 8, seed) * 4 : 0;
+        if (deep < beard) c = moss[clamp(Math.round(3.3 - deep * 0.7 + (n - 0.5)), 0, 4)];
+        else if (y > h - 5 && noise2(x >> 1, 2, seed + 4) < 0.7 && h - y < 2 + noise2(x, 1, seed) * 4) c = moss[clamp(h - y - 1, 0, 2)];
+        sf.px(x, y, c); deep++;
+      }
+    }
+    // Tralci d'edera: scendono ondeggiando, una foglia ogni due pixel.
+    o.ivy.forEach(([x0, y0, len], k) => {
+      for (let i = 0; i < len; i++) {
+        const x = Math.round(x0 + Math.sin(i * 0.45 + k * 2) * 1.6), y = y0 + i;
+        sf.px(x, y, moss[1]);
+        if (i % 2 === 0) { const s2 = i % 4 ? 1 : -1, tone = i < len * 0.4 ? 3 : 2; sf.px(x + s2, y, moss[tone]); sf.px(x + s2, y + 1, moss[1]); if (i % 3 === 0) sf.px(x + s2 * 2, y, moss[tone + 1]); }
+      }
+    });
+    return sf;
+  }
+  const bricks = (bw, bh, seed) => (x, y) => { const row = Math.floor(y / bh), sx = x + (row % 2) * (bw >> 1) + Math.floor(noise2(row, 1, seed) * 3); return [row * 97 + Math.floor(sx / bw), y % bh === 0 || sx % bw === 0]; };
+  // Rune del bosco: sono parentesi, barre e punti e virgola.
+  const RUNES = ['..##.##..\n..#...#..\n.##...##.\n..#...#..\n..##.##..', '..#...#..\n.#...#.#.\n#...#...#\n.#.#...#.\n..#...#..', '....#....\n.........\n....#....\n...##....\n...#.....'];
+  const drawRunes = (sf, x0, y0, col) => RUNES.forEach((rune, k) => rune.split('\n').forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') sf.px(x0 + x, y0 + k * 9 + y, col); })));
+
+  const RUINS = {
+    arco() {
+      const w = 84, h = 92, cx = 42, cy = 40, R = 36, r = 23;
+      const solid = (x, y) => {
+        const dx = x - cx, j = noise2(x >> 2, y >> 2, 31) * 5;
+        if (y >= cy) { const a = Math.abs(dx); return (a >= r && a <= R) || (y >= h - 7 && a >= r - 3 && a <= R + 4); }
+        const d = Math.hypot(dx, y - cy), a = Math.atan2(cy - y, dx) * 57.3;
+        return d >= r && d <= R + (a > 98 && a < 112 ? 3 : 0) && (a > 77 - j || a < 28 + j);
+      };
+      return masonry(w, h, 31, solid, (x, y) => {
+        if (y >= cy) return bricks(14, 9, 31)(x, y);
+        const a = (Math.atan2(cy - y, x - cx) * 57.3 + 360) % 360, d = Math.hypot(x - cx, y - cy);
+        return [Math.floor(a / 16) + 500, a % 16 < 1.9 || Math.abs(d - R + 2) < 0.6];
+      }, { moss: 0.7, ivy: [[12, 24, 34], [17, 20, 19], [26, 12, 15], [71, 38, 21]] }).done();
+    },
+    colonna() {
+      const w = 30, h = 78;
+      return masonry(w, h, 12, (x, y) => {
+        const a = Math.abs(x - 14.5);
+        if (y >= h - 5) return a < 14; if (y >= h - 10) return a < 12;
+        return a < 8.5 && y > 8 + (x - 6) * 0.8 + noise2(x >> 1, 1, 12) * 4;
+      }, (x, y) => [Math.floor(y / 17) + (y >= h - 10 ? 40 : 0), y % 17 === 0 || y === h - 5 || y === h - 10 || (y < h - 10 && (x === 10 || x === 14 || x === 18))], { moss: 0.6, ivy: [[9, 16, 27], [20, 24, 14]] }).done();
+    },
+    caduta() {
+      // Tre rocchi rotolati: cilindri coricati, con la faccia tonda verso chi guarda.
+      const w = 86, h = 27, drums = [[1, 25, 26, 9], [35, 24, 58, 10], [68, 26, 80, 8]]; // inizio, base, centro della faccia, raggio
+      const find = (x, y) => drums.findIndex(([a, base, c, r]) => { const v = (y - (base - r)) / r; return Math.abs(v) <= 1 && x >= a + (1 - Math.sqrt(1 - v * v)) * 4 && x <= c + Math.sqrt(1 - v * v) * r * 0.55; });
+      const face = (x, y, [, base, c, r]) => Math.hypot((x - c) / 0.55, y - (base - r)) / r;
+      return masonry(w, h, 44, (x, y) => find(x, y) >= 0, (x, y) => {
+        const k = find(x, y), d = drums[k], f = face(x, y, d), v = y - (d[1] - d[3]);
+        return f <= 1 ? [90 + k, (f > 0.82 && f < 1) || f < 0.2] : [k, v === -4 || v === 1 || v === 6];
+      }, { moss: 0.7, ivy: [[43, 7, 15]], shade: (x, y) => { const d = drums[find(x, y)]; return face(x, y, d) <= 1 ? 0.9 : -((y - d[1] + d[3]) / d[3]) * 0.9; } }).done();
+    },
+    muro() {
+      const w = 96, h = 54;
+      return masonry(w, h, 23, (x, y) => {
+        const step = Math.floor(x / 12), top = [10, 1, 1, 9, 9, 18, 27, 36][step] + noise2(x >> 1, 2, 23) * 3;
+        const wx = Math.abs(x - 41), arch = y >= 24 ? wx < 8 && y < 42 : Math.hypot(x - 41, y - 24) < 8;
+        return y >= top && !arch;
+      }, bricks(12, 9, 23), { moss: 0.65, ivy: [[16, 3, 31], [22, 2, 18], [54, 12, 24], [66, 21, 15]] }).done();
+    },
+    muretto() {
+      const w = 68, h = 25;
+      return masonry(w, h, 53, (x, y) => y >= [13, 4, 1, 1, 8, 6, 15, 19][Math.floor(x / 8.6)] + noise2(x >> 1, 2, 53) * 3, bricks(13, 8, 53), { moss: 0.8, ivy: [[21, 3, 15], [46, 8, 12]] }).done();
+    },
+    capitello() {
+      // Il capo di una colonna, caduto e mezzo interrato, con due volute.
+      const w = 36, h = 24, curl = (x, y) => Math.min(Math.hypot(x - 7, y - 10), Math.hypot(x - 28, y - 10));
+      return masonry(w, h, 17, (x, y) => (y < 6 && y >= noise2(x >> 2, 3, 17) * 2) || curl(x, y) < 6.5 || (y >= 6 && Math.abs(x - 17.5) < 11 - (y - 6) * 0.18), (x, y) => { const d = curl(x, y); return [y < 6 ? 1 : 2, y === 6 || (d < 6.5 && d > 3.4 && d < 4.6) || d < 1.2 || (y > 14 && x % 5 === 0)]; }, { moss: 0.7 }).done();
+    },
+    scala() {
+      const w = 72, h = 42;
+      return masonry(w, h, 61, (x, y) => { const s = Math.min(5, Math.floor(x / 10)); return x < 66 + noise2(3, y >> 2, 61) * 6 && y >= h - 7 * (s + 1) + (noise2(x >> 1, 4, 61) > 0.86 ? 2 : 0); },
+        (x, y) => { const row = Math.floor((h - 1 - y) / 7); return [row * 31 + Math.floor((x + row * 5) / 16), (h - 1 - y) % 7 === 6 && (h - 1 - y) < 7 * Math.min(6, Math.floor(x / 10) + 1) - 1 || (x + row * 5) % 16 === 0]; }, { moss: 0.5, ivy: [[62, 1, 26], [57, 1, 13]] }).done();
+    },
+    pozzo() {
+      const w = 48, h = 54, b = RAMPS.bark;
+      const sf = masonry(w, h, 72, (x, y) => y >= 32 && Math.abs(x - 23.5) < (y < 37 ? 21 : 19), bricks(9, 6, 72), { moss: 0.5, ivy: [[9, 36, 14]] });
+      sf.rect(7, 32, 34, 2, '#1d1a26');
+      [[8, 9], [37, 6]].forEach(([x, y]) => { sf.rect(x, y, 3, 34 - y, b[1]); sf.rect(x, y, 1, 34 - y, b[3]); });
+      sf.rect(8, 17, 32, 3, b[2]); sf.rect(8, 17, 32, 1, b[4]); sf.rect(23, 20, 1, 9, '#c8bfa9'); sf.rect(20, 28, 7, 5, b[1]); sf.rect(20, 28, 7, 1, b[3]);
+      for (let x = 1; x < 47; x++) { const top = 1 + Math.abs(x - 23) * 0.42; if (x > 29 && x < 36) continue; for (let y = 0; y < 5; y++) sf.px(x, top + y, noise2(x >> 2, 1, 72) > 0.55 && y < 2 ? RAMPS.oak[3 - y] : b[clamp(3 - y + (x % 6 === 0 ? -1 : 0), 0, 4)]); }
+      return sf.done();
+    },
+    stele() {
+      const w = 30, h = 56;
+      const sf = masonry(w, h, 83, (x, y) => { const lean = (h - y) * 0.06, a = Math.abs(x - 13.5 - lean); return a < 10.5 - (y < 12 ? Math.pow((12 - y) / 12, 2) * 8 : 0) + (noise2(x > 14 ? 1 : 0, y >> 2, 83) - 0.5) * 2.4; },
+        (x, y) => [Math.floor((x + y * 0.4) / 13), Math.abs(x - 21 + (y - 30) * 0.5 + (noise2(1, y >> 1, 83) - 0.5) * 3) < 0.6 && y > 43], { moss: 0.8, ivy: [[7, 8, 12]] });
+      drawRunes(sf, 11, 16, STONE[0]);
+      return sf.done();
+    },
+    guardiano() {
+      const w = 58, h = 54, cx = 28.5;
+      const sf = masonry(w, h, 94, (x, y) => {
+        const dx = (x - cx) / 25, dy = (y - 32) / 27;
+        return Math.pow(Math.abs(dx), 2.6) + Math.pow(Math.abs(dy), 2.6) < 1 + (noise2(x >> 2, y >> 2, 94) - 0.5) * 0.12 || (y > 26 && y < 41 && Math.abs(x - cx) < 28);
+      }, (x, y) => [7 + (x > cx ? 1 : 0), Math.abs(x - 40 - Math.sin(y * 0.7) * 1.4) < 0.7 && y < 20], { moss: 0.95, ivy: [[9, 11, 25], [48, 13, 17], [14, 8, 9]], shade: (x, y) => 0.9 - Math.hypot((x - 23) / 24, (y - 26) / 24) * 1.5 });
+      const dark = (x, y, n) => sf.rect(x, y, n, 1, STONE[0]), light = (x, y, n) => sf.rect(x, y, n, 1, STONE[4]);
+      [13, 33].forEach((x) => {
+        light(x, 20, 12); sf.rect(x, 21, 12, 2, STONE[3]); sf.rect(x, 23, 12, 1, STONE[1]); // sopracciglio
+        sf.rect(x + 1, 24, 10, 4, STONE[2]); light(x + 3, 24, 5);                          // palpebra
+        dark(x + 1, 27, 1); dark(x + 2, 28, 8); dark(x + 10, 27, 1);                       // ciglia abbassate
+      });
+      sf.rect(26, 22, 5, 13, STONE[3]); sf.rect(26, 22, 1, 13, STONE[4]); sf.rect(31, 23, 1, 12, STONE[1]); sf.rect(25, 34, 8, 2, STONE[2]); dark(25, 36, 8); // naso
+      dark(20, 43, 18); dark(18, 42, 2); dark(38, 42, 2); sf.rect(22, 45, 14, 1, STONE[1]);  // sorriso appena accennato
+      [[28, 15], [28, 13], [26, 11], [30, 11], [24, 9], [32, 9]].forEach(([x, y]) => sf.rect(x, y, 2, 2, STONE[0])); // germoglio inciso sulla fronte
+      return sf.done();
+    },
+  };
+  const ruin = (id) => RUINS[id]();
+  // Ramo che entra dall'alto in primo piano, con tralci che pendono.
+  function bough(seed) {
+    const w = 150, h = 62, r = rng(seed), sf = surface(w, h), leaf = RAMPS.far, wood = RAMPS.farBark;
+    for (let x = 0; x < w; x++) { const y = 6 + Math.sin(x * 0.045) * 5 + x * 0.05, t = 5 * (1 - x / w) + 1; for (let k = 0; k < t; k++) sf.px(x, y + k, wood[clamp(3 - k, 0, 3)]); }
+    const clump = (cx, cy, br) => { for (let y = -br; y <= br; y++) for (let x = -br; x <= br; x++) { const px = (cx + x) | 0, py = (cy + y) | 0, n = noise2((px + py) >> 1, (px - py) >> 1, seed); if (Math.hypot(x, y * 1.35) / br + (n - 0.5) * 0.6 < 1) sf.px(px, py, leaf[clamp(Math.round(1.5 - (y / br) * 1.4 + (n - 0.5) * 1.8), 0, 4)]); } };
+    for (let i = 0; i < 17; i++) { const x = 6 + (i / 16) * (w - 20); clump(x, 8 + Math.sin(x * 0.045) * 5 + r() * 9, 8 + r() * 7); }
+    for (let i = 0; i < 9; i++) { const x0 = 8 + r() * (w - 24), len = 16 + r() * 24; for (let k = 0; k < len; k++) { const x = x0 + Math.sin(k * 0.35 + i) * 1.4, y = 18 + k; sf.px(x, y, leaf[1]); if (k % 3 === 0) { const d = k % 2 ? 1 : -1; sf.px(x + d, y, leaf[3]); sf.px(x + d * 2, y + 1, leaf[2]); sf.px(x + d, y + 1, leaf[2]); } } }
+    return sf.done();
+  }
+  // Ciò che di notte si accende: stesso formato della rovina, trasparente altrove. null se non c'è nulla.
+  function ruinGlow(id) {
+    if (id === 'stele') { const sf = surface(30, 56); drawRunes(sf, 11, 16, hex('#9ff5e4')); return sf.done(); }
+    if (id === 'guardiano') { const sf = surface(58, 54); [14, 34].forEach((x) => { sf.rect(x, 24, 10, 5, '#1d1a26'); sf.rect(x + 3, 25, 4, 4, '#ffd98a'); sf.rect(x + 4, 26, 2, 2, '#fff6d0'); }); return sf.done(); }
+    return null;
+  }
+
+  window.BoscoSprites = { PPU, rng, hashText, RAMPS, SPECIES, FRUIT, growth, tree, projectTree, flat, conifer, tuft, fern, bush, flower, art, rock, milestone, signpost, lanternPost, campfire, sprout, emblem, creature, traveler, ground, cliff, skyline, haze, bird, ruin, ruinGlow, bough, canvas };
 })();

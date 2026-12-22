@@ -383,6 +383,24 @@
       "x": 74.9,
       "z": 0.2,
       "line": "Una volpe. Credo faccia la guardia alla nebbia: oltre ci sono i progetti che non racconto ancora."
+    },
+    {
+      "id": "stele",
+      "kind": "ruin",
+      "glow": "#6ff2e0",
+      "name": "La stele",
+      "x": 44,
+      "z": -1.2,
+      "line": "Una stele. Le rune dicono: parentesi, barra, punto e virgola. Chi l’ha scritta aveva già finito la frase."
+    },
+    {
+      "id": "guardiano",
+      "kind": "ruin",
+      "glow": "#ffb84a",
+      "name": "Il guardiano",
+      "x": 67.4,
+      "z": -4.3,
+      "line": "Di giorno dorme. Di notte apre gli occhi e controlla che nessuno riscriva la storia."
     }
   ],
   "camp": {
@@ -393,5 +411,115 @@
     "x": 80,
     "z": -3
   },
-  "groveTrees": 16
+  "groveTrees": 16,
+  "ruins": [
+    {
+      "id": "muro",
+      "x": 15.4,
+      "z": -5.6
+    },
+    {
+      "id": "colonna",
+      "x": 29.6,
+      "z": -5.2
+    },
+    {
+      "id": "arco",
+      "x": 37.4,
+      "z": -5.2
+    },
+    {
+      "id": "scala",
+      "x": 52.8,
+      "z": -5.6
+    },
+    {
+      "id": "colonna",
+      "x": 58.2,
+      "z": -5.2,
+      "flip": true
+    },
+    {
+      "id": "pozzo",
+      "x": 59.9,
+      "z": -4
+    },
+    {
+      "id": "muro",
+      "x": 65,
+      "z": -6.4,
+      "flip": true
+    },
+    {
+      "id": "colonna",
+      "x": 72.2,
+      "z": -5
+    },
+    {
+      "id": "arco",
+      "x": 73.8,
+      "z": -6.2,
+      "flip": true
+    },
+    {
+      "id": "capitello",
+      "x": 16.2,
+      "z": 3.6
+    },
+    {
+      "id": "caduta",
+      "x": 23.2,
+      "z": 3.7
+    },
+    {
+      "id": "muretto",
+      "x": 37.9,
+      "z": 3.8
+    },
+    {
+      "id": "capitello",
+      "x": 54.2,
+      "z": 3.6,
+      "flip": true
+    },
+    {
+      "id": "arco",
+      "x": 59.3,
+      "z": 3.7
+    },
+    {
+      "id": "caduta",
+      "x": 69.4,
+      "z": 3.8,
+      "flip": true
+    },
+    {
+      "id": "muretto",
+      "x": 73,
+      "z": 3.7,
+      "flip": true
+    },
+    {
+      "id": "colonna",
+      "x": 29.4,
+      "z": 7
+    },
+    {
+      "id": "muretto",
+      "x": 46.8,
+      "z": 6.8
+    },
+    {
+      "id": "colonna",
+      "x": 65.2,
+      "z": 7,
+      "flip": true
+    }
+  ],
+  "boughs": [
+    18.5,
+    43.5,
+    54.5,
+    71
+  ]
 }
