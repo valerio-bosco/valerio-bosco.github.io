@@ -6,7 +6,7 @@ const DIARY = 'bosco-diario';
 const Sprites = window.BoscoSprites;
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-const small = window.matchMedia('(max-width: 759px)');
+const small = window.matchMedia('(max-width: 759px), (max-height: 520px)');
 const icon = (d) => html`<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 
 const formatDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
