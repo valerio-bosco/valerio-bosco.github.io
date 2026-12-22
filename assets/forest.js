@@ -1,5 +1,7 @@
 // La scena: un diorama 3D fatto di sprite in pixel art, con luce, nebbia e profondità di campo.
 // Uso: const bosco = BoscoForest.mount(elemento, opzioni); poi bosco.enter(), bosco.goTo(id), bosco.release(), bosco.setNight(true).
+// goTo(id) funziona da qualunque stato, copertina compresa. bosco.setPaused(true) ferma il disegno quando qualcosa copre la scena.
+// Opzioni di misura, facoltative: opts.dialog e opts.bar, oggetti con offsetHeight, per tenere la terra sopra dialogo e barra.
 (function () {
   const S = window.BoscoSprites, PPU = S.PPU;
   const WORLD = { x0: -16, x1: 122, back: -9, front: 4.6 };
@@ -26,6 +28,8 @@
     scene.fog = new T.Fog(0xffffff, 23, 62);
     const camera = new T.PerspectiveCamera(30, 1, 1, 120);
     const uniforms = { uTime: { value: 0 }, uNight: { value: 0 } };
+    // Raffiche che attraversano il bosco da sinistra a destra: la chioma si piega e poi torna.
+    const WIND = 'float gust(float x, float t){ float g = sin(t * .42 - x * .11) * .6 + sin(t * .23 - x * .047 + 2.) * .4; return smoothstep(.15, .95, g); }\n';
     const disposables = [];
 
     // ---- Materiali e sprite ----
@@ -43,13 +47,14 @@
       const m = new T.MeshLambertMaterial(Object.assign({ map: texture(c), alphaTest: 0.5 }, extra));
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uTime = uniforms.uTime;
-        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        sh.vertexShader = 'uniform float uTime;\n' + WIND + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
           #ifdef USE_INSTANCING
             float ph = instanceMatrix[3].x;
           #else
             float ph = modelMatrix[3].x;
           #endif
-          transformed.x += (sin(uTime * 1.1 + ph * 0.7) + 0.5 * sin(uTime * 2.3 + ph * 1.9)) * ${sway.toFixed(3)} * uv.y * uv.y;`);
+          float push = gust(ph, uTime);
+          transformed.x += (sin(uTime * 1.1 + ph * 0.7) + 0.5 * sin(uTime * 2.3 + ph * 1.9) * (1. + push) + push * 1.6) * ${sway.toFixed(3)} * uv.y * uv.y;`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>', flatLight);
       };
       m.customProgramCacheKey = () => 'sprite' + sway;
@@ -94,15 +99,15 @@
     }
 
     // ---- Cielo e sfondo ----
-    const skyU = { a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, uNight: uniforms.uNight };
+    const skyU = { a: { value: new T.Color() }, b: { value: new T.Color() }, c: { value: new T.Color() }, uNight: uniforms.uNight, uTime: uniforms.uTime };
     const sky = new T.Mesh(new T.PlaneGeometry(260, 90), new T.ShaderMaterial({
       uniforms: skyU, depthWrite: false,
       vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `uniform vec3 a,b,c; uniform float uNight; varying vec2 v;
+      fragmentShader: `uniform vec3 a,b,c; uniform float uNight, uTime; varying vec2 v;
         float h(vec2 p){ return fract(sin(dot(p, vec2(41.3,289.1))) * 43758.5); }
         void main(){ float y = clamp((v.y + 14.) / 34., 0., 1.);
           vec3 col = y < .42 ? mix(c, b, y / .42) : mix(b, a, (y - .42) / .58);
-          vec2 cell = floor(v * 3.); col += step(.9965, h(cell)) * uNight * smoothstep(.3,.7,y) * vec3(.8,.9,1.1);
+          vec2 cell = floor(v * 3.); col += step(.9965, h(cell)) * uNight * smoothstep(.3,.7,y) * vec3(.8,.9,1.1) * (.72 + .28 * sin(uTime * (.6 + h(cell + 3.) * 1.8) + h(cell + 7.) * 40.));
           vec2 s = v - vec2(-15., 4.5); float d = length(floor(s * 4.) / 4.);
           vec3 disc = mix(vec3(1.6,1.15,.62), vec3(1.1,1.2,1.35), uNight);
           col += disc * (smoothstep(3.1, 2.9, d) * .9 + .35 * exp(-d * .16)) * mix(1., .55, uNight);
@@ -131,17 +136,22 @@
     const terrace = new T.Mesh(new T.PlaneGeometry(span, 28), new T.MeshLambertMaterial({ map: topTex })); terrace.rotation.x = -Math.PI / 2; terrace.position.set(mid, TERRACE, WORLD.back - 14); terrace.receiveShadow = true; scene.add(terrace);
     const bank = new T.Mesh(new T.PlaneGeometry(span, 0.9), wall.material); bank.position.set(mid, -0.45, WORLD.front); scene.add(bank);
 
-    const waterU = { uTime: uniforms.uTime, base: { value: new T.Color() }, hi: { value: new T.Color() } };
+    const LAMPS = [15.6, 22.6, 29.4, 37.6, 45.2, 51.2, 59, 64.8, 73.2];
+    const waterU = { uTime: uniforms.uTime, uNight: uniforms.uNight, lamps: { value: LAMPS.map((x) => x + 0.42) }, fire: { value: data.camp.x + 1.5 }, base: { value: new T.Color() }, hi: { value: new T.Color() } };
     const water = new T.Mesh(new T.PlaneGeometry(span, 14), new T.ShaderMaterial({
       uniforms: waterU,
       vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-      fragmentShader: `uniform float uTime; uniform vec3 base, hi; varying vec3 w;
+      fragmentShader: `uniform float uTime, uNight, fire, lamps[${LAMPS.length}]; uniform vec3 base, hi; varying vec3 w;
+        // Riflesso di una luce: una scia verticale spezzata in righe di pixel dalle increspature.
+        float streak(vec2 p, float x, float wide){ float d = abs(p.x - x + sin(p.y * 7. + uTime * 1.3) * .16); return step(d, wide * (.55 + .45 * sin(p.y * 23. - uTime * 2.1))) * smoothstep(10.5, 5., p.y); }
         void main(){ vec2 p = floor(w.xz * vec2(12., 20.)) / vec2(12., 20.);
           float a = sin(p.x * 1.7 + uTime * .7 + sin(p.y * 5.) * 1.2) * sin(p.y * 9. - uTime * .5 + p.x * .6);
           float b = sin(p.x * 3.1 - uTime * .9) * sin(p.y * 13. + p.x);
           vec3 c = base * mix(.62, 1., smoothstep(4.6, 8., w.z));
           c = mix(c, hi, step(.62, a) * .5 + step(.8, b) * .5);
           c = mix(c, hi, step(w.z, 4.78 + .06 * sin(p.x * 3. + uTime)) * .7);
+          float lit = 0.; for (int i = 0; i < ${LAMPS.length}; i++) lit += streak(p, lamps[i], .34);
+          c += vec3(1., .62, .26) * lit * mix(.12, .75, uNight) + vec3(1., .45, .16) * streak(p, fire, .6) * mix(.25, .9, uNight);
           gl_FragColor = vec4(c, 1.); }`,
     }));
     water.rotation.x = -Math.PI / 2; water.position.set(mid, -0.7, WORLD.front + 7); scene.add(water);
@@ -243,7 +253,7 @@
     scene.add(sun, sun.target);
     const lampSpots = [];
     const post = S.lanternPost();
-    for (const x of [15.6, 22.6, 29.4, 37.6, 45.2, 51.2, 59, 64.8, 73.2]) { const z = pathZ(x) - 1.5; sprite(post, x, 0, z, { foot: 5 }); const lx = x + 0.42, ly = 1.6; glow(lx, ly, z + 0.05, 2.6, '#ffc46a', 0.3, 0.95); lampSpots.push([lx, ly, z + 0.5]); }
+    for (const x of LAMPS) { const z = pathZ(x) - 1.5; sprite(post, x, 0, z, { foot: 5 }); const lx = x + 0.42, ly = 1.6; glow(lx, ly, z + 0.05, 2.6, '#ffc46a', 0.3, 0.95); lampSpots.push([lx, ly, z + 0.5]); }
     const fireLight = new T.PointLight('#ff8c3a', 10, 13, 1.7); fireLight.position.set(camp.x + 1.5, 1, camp.z + 1.1); scene.add(fireLight);
     const lamps = [0, 1, 2].map(() => { const l = new T.PointLight('#ffb765', 0, 12, 1.6); scene.add(l); return l; });
     const carry = new T.PointLight('#ffd08a', 0, 7, 1.6); scene.add(carry);
@@ -252,6 +262,21 @@
     const rayC = S.canvas(64, 64); { const x = rayC.getContext('2d'); const g = x.createLinearGradient(0, 0, 64, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const v = x.createLinearGradient(0, 0, 0, 64); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, 64, 64); }
     const rayMat = new T.MeshBasicMaterial({ map: texture(rayC), color: '#ffcf8a', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.2 });
     for (let x = -10; x < 112; x += 5.5 + r() * 4) { const m = new T.Mesh(new T.PlaneGeometry(1.6 + r() * 2, 17), rayMat); m.position.set(x, 6, -4.5 - r() * 3); m.rotation.z = 0.62; scene.add(m); }
+
+    // Foschia bassa tra gli alberi lontani: banchi di pixel che scorrono a velocità diverse.
+    const hazeTex = texture(S.haze(256, 40, 5)); hazeTex.wrapS = T.RepeatWrapping;
+    const haze = [[-9.9, 2.5, 0.010, 0.34], [-13.5, 3.4, -0.006, 0.42]].map(([z, y, speed, alpha]) => {
+      const t = hazeTex.clone(); t.needsUpdate = true; t.repeat.x = (span + 20) / 12.8; disposables.push(t);
+      const m = new T.Mesh(new T.PlaneGeometry(span + 20, 2.4), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, opacity: alpha }));
+      m.position.set(mid, y, z); m.userData = { speed, alpha }; scene.add(m); return m;
+    });
+    // Uno stormo attraversa il cielo del tramonto. Di notte dorme.
+    const birdTex = texture(S.bird()); birdTex.repeat.x = 0.5; birdTex.minFilter = T.NearestFilter;
+    const flock = [[0, 0], [-1.3, 0.55], [-1.5, -0.5], [-2.8, 1], [-3.1, -0.9]].map(([dx, dy], i) => {
+      const t = birdTex.clone(); t.needsUpdate = true; disposables.push(t);
+      const m = new T.Mesh(new T.PlaneGeometry(0.66, 0.42), new T.MeshBasicMaterial({ map: t, alphaTest: 0.5, transparent: true, fog: false, color: '#5b3a4c' }));
+      m.userData = { dx, dy, i }; scene.add(m); return m;
+    });
 
     // ---- Particelle: polline di giorno, lucciole di notte, foglie che cadono ----
     const N = 240, pPos = new Float32Array(N * 3), pSeed = new Float32Array(N);
@@ -323,7 +348,13 @@
     let W = 1, H = 1, scale = 1, night = opts.night ? 1 : 0, nightGoal = night, mode = opts.start || 'intro', selected = null, hovered = null, nearest = null;
     const mouse = { x: 0, y: 0 }, soft = { x: 0, y: 0 }, cam = { x: 9.2, y: 6.2, z: 25, ly: 3.7, ox: 0, oy: 0 };
     let arrived = null, heroZ = pathZ(4.4), popId = null, popT = 9;
-    let running = true, raf = 0, last = 0, time = 0, slow = 0, frames = 0;
+    let running = true, paused = false, raf = 0, last = 0, time = 0, slow = 0.016, frames = 0, stale = true, drawn = '';
+    let hoverAt = null, fling = 0;
+    // Le ombre degli sprite non oscillano: si ridisegnano solo quando si muove chi le proietta, o il sole che segue la camera.
+    renderer.shadowMap.autoUpdate = false;
+    let shadowKey = '';
+    const onLost = (e) => e.preventDefault(), onRestored = () => { shadowKey = drawn = ''; resize(); wake(); };
+    canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onRestored);
 
     function resize() {
       W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);
@@ -333,6 +364,7 @@
       main.setSize(w, h); rtA.setSize(w >> 1, h >> 1); rtB.setSize(w >> 1, h >> 1); rtC.setSize(w >> 2, h >> 2); rtD.setSize(w >> 2, h >> 2);
       camera.aspect = W / H; camera.fov = W / H < 0.8 ? 36 : 30;
       pU.uScale.value = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      stale = false; drawn = '';
     }
     const ca = new T.Color(), cb = new T.Color();
     const mix = (key, out) => out.copy(ca.set(DUSK[key])).lerp(cb.set(NIGHT[key]), night);
@@ -346,6 +378,7 @@
       rayMat.opacity = lerp(0.2, 0.015, night);
       outMat.uniforms.exposure.value = lerp(DUSK.exposure, NIGHT.exposure, night);
       glows.forEach((g) => { g.material.opacity = lerp(g.userData.dusk, g.userData.night, night); });
+      haze.forEach((m) => { mix('fog', m.material.color); m.material.color.lerp(ca.set('#ffffff'), 0.22); m.material.opacity = m.userData.alpha * lerp(1, 0.6, night); });
       hero.material.emissive.set('#3a2a20').multiplyScalar(0.25 + night * 0.4);
     }
 
@@ -353,6 +386,7 @@
       const calm = reduced.matches;
       time += calm ? 0 : dt; uniforms.uTime.value = time;
       if (night !== nightGoal) { night = calm ? nightGoal : clamp(night + Math.sign(nightGoal - night) * dt / 1.6, 0, 1); applyHour(); }
+      if (fling) { walk(fling * dt); fling = calm || Math.abs(fling) < 0.4 ? 0 : fling * Math.exp(-4.5 * dt); }
 
       // viandante
       const gap = goalX - heroX, speed = clamp(Math.abs(gap) * 2.4, 3.2, 30);
@@ -373,9 +407,13 @@
         // primo piano: la terra sta appena sopra il dialogo e la cima della chioma può uscire dall'inquadratura
         const floor = H - (opts.dialog ? opts.dialog.offsetHeight : 170) - (sel.id === 'bosco-fitto' ? 105 : sel.id === 'chi-sono' ? 64 : narrow ? 44 : 40);
         const ppu = Math.min(floor / (sel.height * 0.8), (W * (narrow ? 0.98 : 0.6)) / clamp(sel.width, narrow ? 5.4 : 4, 10), H * 0.18);
-        const dist = Math.max(7.5, H / (2 * tan * ppu)), mid = sel.height / 2, side = sel.sign && !narrow;
+        const dist = Math.max(7.5, H / (2 * tan * ppu)), mid = sel.height / 2, side = sel.sign && !compact();
         to = { x: sel.sign ? sel.x : (sel.x + heroX) / 2, y: mid + 0.6, z: sel.z + dist, ly: mid, ox: side ? W * 0.17 : 0, oy: H / 2 + mid * ppu - floor };
-      } else to = { x: heroX + facing * 1.2, y: 5.1, z: 21, ly: 3.1, ox: 0, oy: 0 };
+      } else {
+        // a passeggio: se lo schermo è basso la barra delle tappe coprirebbe il sentiero, e la scena sale quanto basta
+        const bar = opts.bar ? opts.bar.offsetHeight : narrow ? 72 : 98, ppu = H / (2 * tan * 21), feet = H / 2 + (3.1 + 1.15) * ppu;
+        to = { x: heroX + facing * (narrow ? 0.7 : 1.2), y: 5.1, z: 21, ly: 3.1, ox: 0, oy: Math.max(0, feet - (H - bar)) };
+      }
       const k = calm ? 1 : ease(sel || mode === 'intro' ? 2.6 : 3.2, dt);
       for (const key in cam) cam[key] = lerp(cam[key], to[key], k);
       const ms = calm ? 0 : ease(4, dt); soft.x = lerp(soft.x, mouse.x, ms); soft.y = lerp(soft.y, mouse.y, ms);
@@ -400,6 +438,16 @@
         if (t.nightOnly) t.body.visible = here(t);
       });
 
+      // foschia e stormo
+      haze.forEach((m) => { m.visible = scale > 0.7; m.material.map.offset.x = time * m.userData.speed; }); // sui dispositivi lenti la foschia è la prima a sparire
+      const flight = (time % 46) / 46;
+      flock.forEach((m) => {
+        const { dx, dy, i } = m.userData;
+        m.visible = !calm && night < 0.5 && flight < 0.6;
+        m.position.set(cam.x - 22 + flight * 80 + dx * 0.8, 9.1 + dy * 0.7 + Math.sin(time * 0.7 + i) * 0.15, -9);
+        m.material.map.offset.x = ((time * 3.2 + i * 0.37) % 1 < 0.55 ? 0 : 0.5);
+      });
+
       // luci vive
       const flick = calm ? 1 : 0.9 + 0.1 * Math.sin(time * 11) * Math.sin(time * 7.3);
       fireLight.intensity = lerp(16, 46, night) * flick; fireGlow.scale.setScalar(5 * flick);
@@ -416,6 +464,7 @@
       }
       const lit = selected || hovered || (mode === 'walk' ? nearest : null);
       targets.forEach((t) => { const goal = t.id === lit && !sel ? 0.16 : 0; t.glow = lerp(t.glow || 0, goal, ease(8, dt)); t.meshes.forEach((m) => m.material.color.setRGB(1 + t.glow * 2, 1 + t.glow * 1.7, 1 + t.glow * 1.2)); });
+      if (hoverAt && mode === 'walk') { const id = pick(hoverAt); hoverAt = null; hovered = selected ? null : id; canvas.style.cursor = (selected ? id && id !== selected : id) ? 'pointer' : 'grab'; }
       if (opts.label) {
         const show = mode === 'walk' && !selected && (hovered || nearest), t = show && targets.find((q) => q.id === show);
         if (t) {
@@ -427,8 +476,10 @@
     }
     // Commit appesi ai rami e cartello: elementi della pagina ancorati a punti del mondo, così seguono la parallasse.
     const at = (x, y, z) => { const p = new T.Vector3(x, y, z).project(camera); return [(p.x * 0.5 + 0.5) * W, (0.5 - p.y * 0.5) * H]; };
+    // Impaginazione compatta: la decide il foglio di stile nascondendo il cartello.
+    const compact = () => { const sign = opts.sign && opts.sign(); return W < 760 || !!sign && sign.offsetWidth === 0; };
     function placeOnTree(sel) {
-      const on = sel && arrived === sel.id && sel.sign, narrow = W < 760, tags = opts.tags ? opts.tags().filter(Boolean) : [], sign = opts.sign && opts.sign();
+      const on = sel && arrived === sel.id && sel.sign, narrow = compact(), tags = opts.tags ? opts.tags().filter(Boolean) : [], sign = opts.sign && opts.sign();
       if (sign) {
         if (on) {
           const [x, y] = at(sel.stand + 0.8, 0, sel.standZ - 0.2), w = sign.offsetWidth, h = sign.offsetHeight;
@@ -448,21 +499,28 @@
         el.style.opacity = on ? 1 : 0; el.style.visibility = on ? 'visible' : 'hidden';
       });
     }
+    // Tutto ciò che, con il movimento ridotto, può cambiare un fotogramma: se è uguale al precedente non si ridisegna.
+    const signature = () => [cam.x, cam.y, cam.z, cam.ly, cam.ox, cam.oy, soft.x, soft.y, heroX, heroZ, night, popId && popT < 1.6 ? popT : 0, ...targets.map((t) => t.glow || 0)].map((v) => (typeof v === 'number' ? v.toFixed(3) : v)).join();
     function draw() {
+      if (stale) resize();
+      const pop = popId && popT < 1.6 ? popT.toFixed(2) : '', key = [sun.position.x, heroX.toFixed(2), heroZ.toFixed(2), hero.material.map.offset.x, facing, night > 0.6, pop].join();
+      if (key !== shadowKey) { shadowKey = key; renderer.shadowMap.needsUpdate = true; }
       renderer.setRenderTarget(main); renderer.render(scene, camera);
       blur(main, rtA, 1.6, 0); blur(rtA, rtB, 0, 1.6); blur(rtB, rtA, 2.6, 0); blur(rtA, rtB, 0, 2.6);
       blur(rtB, rtC, 1.5, 0, 0.62); blur(rtC, rtD, 0, 1.5); blur(rtD, rtC, 3, 0); blur(rtC, rtD, 0, 3);
       pass(outMat, null);
     }
     function loop(now) {
-      raf = 0; if (!running) return;
+      raf = 0; if (!running || paused) return;
       const raw = (now - last) / 1000 || 0.016; last = now;
-      step(Math.min(raw, 0.05)); draw();
-      // se il dispositivo fatica, scende la risoluzione invece della fluidità
-      if (++frames > 20 && raw < 0.5) { slow = lerp(slow, raw, 0.06); if (slow > 0.03 && scale > 0.5) { scale = Math.max(0.5, scale - 0.17); slow = 0.016; frames = 0; resize(); } }
+      step(Math.min(raw, 0.05));
+      if (!reduced.matches) { draw(); drawn = ''; }
+      else { const sig = signature(); if (sig !== drawn || stale) { draw(); drawn = sig; } }
+      // Se il dispositivo fatica scende la risoluzione, non la fluidità. Il cambio avviene prima del prossimo disegno, così lo schermo non lampeggia.
+      if (++frames > 20 && raw < 0.5) { slow = lerp(slow, raw, 0.06); if (slow > 0.024 && scale > 0.5) { scale = Math.max(0.5, scale - 0.17); slow = 0.016; frames = 0; stale = true; } }
       raf = requestAnimationFrame(loop);
     }
-    function wake() { if (running && !raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+    function wake() { if (running && !paused && !raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 
     // ---- Input ----
     const ray = new T.Raycaster(), v2 = new T.Vector2();
@@ -483,36 +541,49 @@
         const b = host.getBoundingClientRect();
         if (e.pointerType !== 'touch') { mouse.x = ((e.clientX - b.left) / b.width) * 2 - 1; mouse.y = ((e.clientY - b.top) / b.height) * 2 - 1; }
         if (drag) {
+          if (e.pointerId !== drag.id) return;
           const dx = e.clientX - drag.x; drag.moved += Math.abs(dx); drag.x = e.clientX;
+          const dt = Math.max(1, e.timeStamp - drag.t); drag.t = e.timeStamp; drag.speed = lerp(drag.speed, (-dx / W) * 22 / (dt / 1000), 0.4);
           if (mode === 'walk' && !selected && drag.moved > 5) walk((-dx / W) * 22);
           if (e.pointerType === 'touch') mouse.x = clamp(mouse.x - dx / 160, -1, 1);
-        } else if (mode === 'walk') { const id = pick(e); hovered = selected ? null : id; canvas.style.cursor = (selected ? id && id !== selected : id) ? 'pointer' : 'grab'; }
+        } else if (mode === 'walk' && e.pointerType !== 'touch') hoverAt = { clientX: e.clientX, clientY: e.clientY };
+        wake();
       },
-      pointerdown(e) { drag = { x: e.clientX, moved: 0 }; },
+      pointerdown(e) {
+        if (drag) return;
+        drag = { id: e.pointerId, x: e.clientX, t: e.timeStamp, moved: 0, speed: 0 }; fling = 0;
+        try { canvas.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato */ }
+      },
       pointerup(e) {
-        const d = drag; drag = null; if (!d || d.moved > 8 || mode !== 'walk') return;
+        const d = drag; if (!d || e.pointerId !== d.id) return;
+        drag = null; if (e.pointerType === 'touch') mouse.x = 0;
+        if (mode !== 'walk') return;
+        // un gesto veloce fa ancora qualche passo
+        if (d.moved > 8) { if (!selected && !reduced.matches && e.timeStamp - d.t < 80) fling = clamp(d.speed * 0.6, -14, 14); wake(); return; }
         const id = pick(e); if (id === 'object') { popId = selected; popT = 0; if (opts.onObject) opts.onObject(selected); } else if (id && id !== selected) opts.onPick(id); else if (!id && selected) opts.onPick(null);
         else if (!id) { const b = host.getBoundingClientRect(); walk(((e.clientX - b.left) / b.width - 0.5) * 12); }
       },
-      pointerleave() { drag = null; hovered = null; mouse.x = mouse.y = 0; },
+      pointercancel(e) { if (drag && e.pointerId === drag.id) { drag = null; mouse.x = 0; } },
+      pointerleave() { hoverAt = hovered = null; if (!drag) mouse.x = mouse.y = 0; },
       wheel(e) { if (mode !== 'walk' || selected) return; e.preventDefault(); walk((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 0.35 : 0.011)); },
     };
     canvas.style.touchAction = 'none';
     for (const k in on) canvas.addEventListener(k, on[k], k === 'wheel' ? { passive: false } : undefined);
     document.addEventListener('visibilitychange', wake);
-    const ro = new ResizeObserver(() => { resize(); if (!raf) { step(0); draw(); } }); ro.observe(host);
+    const ro = new ResizeObserver(() => { stale = true; if (!raf) { step(0); draw(); } }); ro.observe(host);
     resize(); applyHour(); wake();
 
     return {
       walk,
       enter() { mode = 'walk'; },
-      goTo(id) { const t = targets.find((q) => q.id === id); if (!t) return; mode = 'walk'; selected = id; arrived = null; hovered = null; goalX = clamp(t.stand, LIMIT[0], LIMIT[1]); },
+      goTo(id) { const t = targets.find((q) => q.id === id); if (!t) return; mode = 'walk'; selected = id; arrived = null; hovered = null; fling = 0; goalX = clamp(t.stand, LIMIT[0], LIMIT[1]); },
       release() { selected = null; arrived = null; nearest = null; },
+      setPaused(v) { paused = !!v; if (paused) { cancelAnimationFrame(raf); raf = 0; } else wake(); },
       play(id) { popId = id; popT = 0; },
       setNight(v) { nightGoal = v ? 1 : 0; },
       // per le prove: avanza la scena di n secondi e disegna un solo fotogramma
       advance(sec) { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; for (let t = 0; t < sec; t += 0.05) step(0.05); draw(); },
-      destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', wake); disposables.forEach((d) => d.dispose()); [main, rtA, rtB, rtC, rtD].forEach((t) => t.dispose()); renderer.dispose(); canvas.remove(); },
+      destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', wake); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored); disposables.forEach((d) => d.dispose()); [main, rtA, rtB, rtC, rtD].forEach((t) => t.dispose()); renderer.dispose(); canvas.remove(); },
     };
   }
   window.BoscoForest = { mount };

@@ -407,5 +407,26 @@
     return sf.done();
   }
 
-  window.BoscoSprites = { PPU, rng, hashText, RAMPS, SPECIES, FRUIT, growth, tree, projectTree, flat, conifer, tuft, fern, bush, flower, art, rock, milestone, signpost, lanternPost, campfire, sprout, emblem, creature, traveler, ground, cliff, skyline, canvas };
+  // Banco di foschia ripetibile in orizzontale: pieno al centro, sfrangiato a ciuffi ai bordi.
+  function haze(w, h, seed) {
+    const sf = surface(w, h), r = rng(seed), white = [255, 255, 255], waves = [1, 2, 3, 5].map((k) => [k, r() * 6.28, r() * 6.28]);
+    for (let x = 0; x < w; x++) {
+      const at = (i) => waves.reduce((sum, v) => sum + Math.sin((x / w) * 6.2832 * v[0] + v[i]) / v[0], 0) / 2.03;
+      const top = h * (0.34 - 0.24 * at(1)), low = h * (0.74 + 0.2 * at(2));
+      for (let y = 0; y < h; y++) {
+        const d = Math.min(y - top, low - y);
+        if (d > noise2(x >> 2, y >> 1, seed) * 6) sf.px(x, y, white, d > 6 ? 150 : 84);
+      }
+    }
+    return sf.done();
+  }
+  // Due fotogrammi affiancati: ali su, ali giù.
+  function bird() {
+    const sf = surface(22, 7), ink = [255, 255, 255];
+    ['..#.....#..\n...#...#...\n....#.#....\n....###....\n.....#.....', '...........\n...........\n....###....\n..##.#.##..\n.#.......#.'].forEach((frame, f) =>
+      frame.split('\n').forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') sf.px(f * 11 + x, y + 1, ink); })));
+    return sf.done();
+  }
+
+  window.BoscoSprites = { PPU, rng, hashText, RAMPS, SPECIES, FRUIT, growth, tree, projectTree, flat, conifer, tuft, fern, bush, flower, art, rock, milestone, signpost, lanternPost, campfire, sprout, emblem, creature, traveler, ground, cliff, skyline, haze, bird, canvas };
 })();
