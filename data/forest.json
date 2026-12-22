@@ -1,8 +1,8 @@
 {
   "about": [
-    "Ciao, sono Valerio. Mi interessa il codice in tutte le sue applicazioni.",
-    "Qui trovi pedali per chitarra scritti in Rust, un telefono diventato server, agenti che vivono nel desktop.",
-    "Il sentiero parte da oggi e torna indietro fino al 2022. Di notte, poi, si vedono cose che di giorno non ci sono."
+    "Hi, I’m Valerio. My surname, Bosco, is Italian for “forest”, hence the trees. I’m interested in code in all its applications.",
+    "Here you’ll find guitar pedals written in Rust, a phone that became a server, and agents that live on the desktop.",
+    "The path starts today and goes back to 2022. And at night you can see things that aren’t there by day."
   ],
   "repos": [
     {
@@ -16,7 +16,7 @@
       "files": 1,
       "born": "2026-12-22",
       "last": "2026-12-22",
-      "summary": "Il sito in cui stai camminando. È stato piantato il 22 dicembre 2026: per ora è solo un germoglio.",
+      "summary": "The site you are walking through. It was planted on 22 December 2026, so for now it’s only a sprout.",
       "languages": [],
       "log": [
         [
@@ -37,7 +37,7 @@
       "files": 178,
       "born": "2026-11-08",
       "last": "2026-11-24",
-      "summary": "Effetti per chitarra in tempo reale, senza DAW. Il suono si costruisce come un grafo di pedali in un editor a nodi, e da pedali esistenti se ne creano di nuovi.",
+      "summary": "Real-time guitar effects, no DAW needed. You build your sound as a graph of pedals in a node editor, and make new pedals out of existing ones.",
       "languages": [
         "Rust",
         "Swift",
@@ -58,9 +58,9 @@
         ]
       ],
       "emblem": "pedal",
-      "object": "un pedale per chitarra",
-      "play": "Click. Distorsione accesa: adesso il bosco suona un po’ più sporco.",
-      "touch": "il pedale",
+      "object": "a guitar pedal",
+      "play": "Click. Distortion on: the forest sounds a little dirtier now.",
+      "touch": "the pedal",
       "featured": true
     },
     {
@@ -74,7 +74,7 @@
       "files": 21,
       "born": "2026-11-19",
       "last": "2026-11-20",
-      "summary": "Un server multimediale casalingo descritto in Docker Compose, riproducibile e facile da spostare su un’altra macchina. Gira su easy-server, l’albero accanto.",
+      "summary": "A home media server described in Docker Compose, reproducible and easy to move to another machine. It runs on easy-server, the tree next door.",
       "languages": [
         "Python",
         "YAML",
@@ -95,9 +95,9 @@
         ]
       ],
       "emblem": "tv",
-      "object": "un televisore",
-      "play": "Si accende da solo. Stasera danno un film, a quanto pare.",
-      "touch": "il televisore"
+      "object": "a television",
+      "play": "It turns itself on. Looks like there’s a film on tonight.",
+      "touch": "the television"
     },
     {
       "id": "easyserver",
@@ -110,9 +110,9 @@
       "files": 29,
       "born": "2026-11-19",
       "last": "2026-11-20",
-      "summary": "Un Redmi Note 8 trasformato in un piccolo server domestico con Linux vero, comprese le patch al kernel che servono per farlo andare.",
+      "summary": "A Redmi Note 8 turned into a small home server running real Linux, including the kernel patches it takes to make it work.",
       "languages": [
-        "Patch kernel",
+        "Kernel patches",
         "Python",
         "Shell"
       ],
@@ -131,9 +131,9 @@
         ]
       ],
       "emblem": "phone",
-      "object": "un telefono che fa da server",
-      "play": "Vibra, ma non è una chiamata: è un server che ti saluta.",
-      "touch": "il telefono",
+      "object": "a phone working as a server",
+      "play": "It buzzes, but nobody’s calling: it’s a server saying hello.",
+      "touch": "the phone",
       "featured": true
     },
     {
@@ -147,7 +147,7 @@
       "files": 151,
       "born": "2026-11-09",
       "last": "2026-11-12",
-      "summary": "Gli AirPods Pro 2 su NixOS e Hyprland, come funzionano su iPhone: la scheda quando apri la custodia, la batteria di ogni auricolare, la connessione automatica.",
+      "summary": "AirPods Pro 2 on NixOS and Hyprland, working the way they do on an iPhone: the card when you open the case, the battery of each earbud, automatic connection.",
       "languages": [
         "Python",
         "QML",
@@ -168,9 +168,9 @@
         ]
       ],
       "emblem": "pods",
-      "object": "una custodia per auricolari",
-      "play": "Clic. La custodia si apre e l’auricolare destro cerca subito il sinistro.",
-      "touch": "la custodia"
+      "object": "an earbud case",
+      "play": "Click. The case opens and the right earbud starts looking for the left one.",
+      "touch": "the case"
     },
     {
       "id": "oring",
@@ -183,7 +183,7 @@
       "files": 58,
       "born": "2026-10-11",
       "last": "2026-10-12",
-      "summary": "Un pannello per parlare con qualsiasi agente AI dal desktop Hyprland, da Claude Code a un modello locale, e fargli usare finestre e schermo.",
+      "summary": "A panel for talking to any AI agent from the Hyprland desktop, from Claude Code to a local model, and letting it use your windows and screen.",
       "languages": [
         "Python",
         "QML",
@@ -205,9 +205,9 @@
         ]
       ],
       "emblem": "ring",
-      "object": "un anello luminoso",
-      "play": "L’anello si illumina: c’è un agente in ascolto.",
-      "touch": "l’anello"
+      "object": "a glowing ring",
+      "play": "The ring lights up: there’s an agent listening.",
+      "touch": "the ring"
     },
     {
       "id": "meetit",
@@ -220,7 +220,7 @@
       "files": 61,
       "born": "2026-03-15",
       "last": "2026-04-04",
-      "summary": "Trasforma le registrazioni delle riunioni in conoscenza che si può cercare: carichi l’audio e ricevi trascrizione, riassunto, decisioni e cose da fare.",
+      "summary": "Turns meeting recordings into knowledge you can search: upload the audio and get a transcript, a summary, decisions and action items.",
       "languages": [
         "Python",
         "YAML"
@@ -240,9 +240,9 @@
         ]
       ],
       "emblem": "mic",
-      "object": "un microfono",
-      "play": "Prova, prova. Tranquillo, non sto registrando.",
-      "touch": "il microfono"
+      "object": "a microphone",
+      "play": "Testing, testing. Don’t worry, I’m not recording.",
+      "touch": "the microphone"
     },
     {
       "id": "cineforum",
@@ -255,7 +255,7 @@
       "files": 56,
       "born": "2025-10-05",
       "last": "2025-10-09",
-      "summary": "Una piattaforma per gestire un cineforum tra amici: gruppi, proposte di film, estrazione pesata del prossimo titolo e recensioni.",
+      "summary": "A platform for running a film club with friends: groups, film suggestions, a weighted draw for the next title, and reviews.",
       "languages": [
         "Svelte",
         "Python",
@@ -273,9 +273,9 @@
         ]
       ],
       "emblem": "reel",
-      "object": "una bobina di pellicola",
-      "play": "La bobina gira. Il prossimo film lo sceglie la sorte.",
-      "touch": "la bobina"
+      "object": "a film reel",
+      "play": "The reel spins. Chance picks the next film.",
+      "touch": "the reel"
     },
     {
       "id": "rag",
@@ -288,7 +288,7 @@
       "files": 4,
       "born": "2025-04-14",
       "last": "2025-04-14",
-      "summary": "Un framework per spiegare le risposte di un sistema RAG: toglie una parola alla volta e misura quanto cambia il risultato.",
+      "summary": "A framework for explaining the answers of a RAG system: it removes one word at a time and measures how much the result changes.",
       "languages": [
         "Python",
         "HTML"
@@ -304,9 +304,9 @@
         ]
       ],
       "emblem": "books",
-      "object": "una pila di libri",
-      "play": "Le pagine si sfogliano da sole. Prova a togliere una parola e guarda cosa cambia.",
-      "touch": "la pila di libri",
+      "object": "a stack of books",
+      "play": "The pages turn by themselves. Try removing a word and see what changes.",
+      "touch": "the books",
       "featured": true,
       "title": "RAG Explainer"
     },
@@ -321,7 +321,7 @@
       "files": 39,
       "born": "2022-07-17",
       "last": "2022-07-17",
-      "summary": "Il più antico tra gli alberi pubblici: un’app in Express che incrocia Google Calendar e il meteo, usata per provare Docker e Kubernetes.",
+      "summary": "The oldest of the public trees: an Express app that combines Google Calendar with the weather, used to try out Docker and Kubernetes.",
       "languages": [
         "JavaScript",
         "YAML",
@@ -343,9 +343,9 @@
         ]
       ],
       "emblem": "helm",
-      "object": "un timone",
-      "play": "Il timone di Kubernetes. Gira, ma la rotta è del 2022.",
-      "touch": "il timone"
+      "object": "a ship’s wheel",
+      "play": "The Kubernetes wheel. It still turns, but the course was set in 2022.",
+      "touch": "the wheel"
     }
   ],
   "stones": [
@@ -365,42 +365,42 @@
   "creatures": [
     {
       "id": "funghi",
-      "name": "I funghi accesi",
+      "name": "The glowing mushrooms",
       "x": 45.4,
       "z": 3.1,
-      "line": "Di giorno qui non c’è niente. Questi funghi si accendono solo quando scende la notte."
+      "line": "There’s nothing here by day. These mushrooms only light up when night falls."
     },
     {
       "id": "gufo",
-      "name": "Il gufo",
+      "name": "The owl",
       "x": 52.7,
       "z": null,
-      "line": "Un gufo. Mi guarda come se avessi appena fatto push direttamente su main."
+      "line": "An owl. It’s looking at me as if I’d just pushed straight to main."
     },
     {
       "id": "volpe",
-      "name": "La volpe",
+      "name": "The fox",
       "x": 74.9,
       "z": 0.2,
-      "line": "Una volpe. Credo faccia la guardia alla nebbia: oltre ci sono i progetti che non racconto ancora."
+      "line": "A fox. I think it’s guarding the fog: beyond it are the projects I’m not talking about yet."
     },
     {
       "id": "stele",
       "kind": "ruin",
       "glow": "#6ff2e0",
-      "name": "La stele",
+      "name": "The stele",
       "x": 44,
       "z": -1.2,
-      "line": "Una stele. Le rune dicono: parentesi, barra, punto e virgola. Chi l’ha scritta aveva già finito la frase."
+      "line": "A stele. The runes say: bracket, slash, semicolon. Whoever carved it had already finished the sentence."
     },
     {
       "id": "guardiano",
       "kind": "ruin",
       "glow": "#ffb84a",
-      "name": "Il guardiano",
+      "name": "The guardian",
       "x": 67.4,
       "z": -4.3,
-      "line": "Di giorno dorme. Di notte apre gli occhi e controlla che nessuno riscriva la storia."
+      "line": "It sleeps by day. At night it opens its eyes and makes sure nobody rewrites history."
     }
   ],
   "camp": {

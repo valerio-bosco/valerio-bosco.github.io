@@ -9,13 +9,13 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const small = window.matchMedia('(max-width: 759px), (max-height: 520px)');
 const icon = (d) => html`<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${d} /></svg>`;
 
-const formatDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+const formatDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 function formatSpan(months) {
   const count = (n, one, many) => (n === 1 ? '1 ' + one : n + ' ' + many);
-  if (months < 0.23) return 'pochi giorni';
-  if (months < 1) return count(Math.max(1, Math.round((months * 30.4) / 7)), 'settimana', 'settimane');
-  if (months < 23) return count(Math.round(months), 'mese', 'mesi');
-  return count(Math.floor(months / 12), 'anno', 'anni');
+  if (months < 0.23) return 'a few days';
+  if (months < 1) return count(Math.max(1, Math.round((months * 30.4) / 7)), 'week', 'weeks');
+  if (months < 23) return count(Math.round(months), 'month', 'months');
+  return count(Math.floor(months / 12), 'year', 'years');
 }
 
 class Bosco extends Component {
@@ -59,11 +59,11 @@ class Bosco extends Component {
   repo(id) { return this.props.data.repos.find((r) => r.id === id); }
   stops() { return ['chi-sono', ...this.props.data.repos.map((r) => r.id), 'bosco-fitto']; }
   nameOf(id) {
-    if (id === 'chi-sono') return 'Chi sono';
-    if (id === 'bosco-fitto') return 'Bosco fitto';
-    if (id === 'sito') return 'Questo sito';
+    if (id === 'chi-sono') return 'About me';
+    if (id === 'bosco-fitto') return 'Deep woods';
+    if (id === 'sito') return 'This site';
     const c = this.creature(id), r = this.repo(id);
-    if (c) return this.state.found[id] ? c.name : 'Cosa c’è lì?';
+    if (c) return this.state.found[id] ? c.name : 'What’s over there?';
     return r ? r.name : '';
   }
 
@@ -110,18 +110,18 @@ class Bosco extends Component {
     const c = this.creature(id), r = this.repo(id);
     if (c) return [c.line];
     if (id === 'chi-sono') return this.props.data.about;
-    if (id === 'bosco-fitto') return ['Oltre la nebbia ci sono altri progetti, privati. Si vedono le sagome, non i nomi.', 'Quando uno diventa pubblico la nebbia si apre, e l’albero trova posto lungo il sentiero.'];
+    if (id === 'bosco-fitto') return ['Beyond the fog there are more projects, private ones. You can see their shapes, not their names.', 'When one goes public the fog lifts, and the tree finds its place along the path.'];
     if (r.kind) return [r.summary];
     const g = Sprites.growth(r, this.props.data.today), age = formatSpan(g.age), idle = formatSpan(g.idle);
-    const kin = { acero: 'È un acero', quercia: 'È una quercia', ciliegio: 'È un ciliegio', betulla: 'È una betulla', pioppo: 'È un pioppo' }[g.species.label];
-    const size = g.height > 7.5 ? 'Questo è tra i più alti del bosco' : g.height > 5 ? 'Questo è cresciuto bene' : 'Questo è ancora piccolo';
-    const crown = g.vigor > 0.9 ? 'La chioma è piena perché ci ho lavorato da poco.' : (g.vigor > 0.25 ? 'Le foglie iniziano a ingiallire' : 'Ha le foglie d’autunno') + ': non lo tocco da ' + idle + '.';
+    const kin = { acero: 'It’s a maple', quercia: 'It’s an oak', ciliegio: 'It’s a cherry tree', betulla: 'It’s a birch', pioppo: 'It’s a poplar' }[g.species.label];
+    const size = g.height > 7.5 ? 'This is one of the tallest in the forest' : g.height > 5 ? 'This one has grown well' : 'This one is still small';
+    const crown = g.vigor > 0.9 ? 'The crown is full because I worked on it recently.' : (g.vigor > 0.25 ? 'The leaves are starting to turn' : 'Its leaves are in autumn colours') + ': I haven’t touched it for ' + idle + '.';
     const flat = !this.forest;
     return [
       ...(small.matches || flat ? [r.summary] : []),
-      `${size}: ${r.commits} commit e ${r.files} file.` + (flat ? '' : ' Gli ultimi li trovi appesi ai rami.'),
-      `L’ho piantato ${age} fa. ${crown}`,
-      `${kin}, come ogni albero in cui prevale ${r.language}. E ai suoi piedi c’è ${r.object}: prova a toccarlo.`,
+      `${size}: ${r.commits} commits and ${r.files} files.` + (flat ? '' : ' The latest ones are hanging from the branches.'),
+      `I planted it ${age} ago. ${crown}`,
+      `${kin}, like every tree that is mostly ${r.language}. At its foot there’s ${r.object}: go on, touch it.`,
     ];
   }
 
@@ -143,9 +143,9 @@ class Bosco extends Component {
       creatures: creatures.map((c) => Sprites.creature(c.id).toDataURL()),
     };
     return [
-      { title: 'Alberi incontrati', hint: 'Da trovare', items: repos.map((r, i) => ({ key: r.id, name: r.kind ? 'Questo sito' : r.name, src: this.art.trees[i] })) },
-      { title: 'Oggetti risvegliati', hint: 'Dorme', items: withObject.map((r, i) => ({ key: 'obj:' + r.id, name: r.name, src: this.art.objects[i] })) },
-      { title: 'Creature della notte', hint: 'Solo di notte', items: creatures.map((c, i) => ({ key: c.id, name: c.name, src: this.art.creatures[i] })) },
+      { title: 'Trees met', hint: 'Not found yet', items: repos.map((r, i) => ({ key: r.id, name: r.kind ? 'This site' : r.name, src: this.art.trees[i] })) },
+      { title: 'Objects woken', hint: 'Asleep', items: withObject.map((r, i) => ({ key: 'obj:' + r.id, name: r.name, src: this.art.objects[i] })) },
+      { title: 'Creatures of the night', hint: 'Only at night', items: creatures.map((c, i) => ({ key: c.id, name: c.name, src: this.art.creatures[i] })) },
     ];
   }
   drawFace(el) {
@@ -159,52 +159,52 @@ class Bosco extends Component {
     const { open, night, found } = this.state, { repos, creatures } = this.props.data;
     const keys = [...repos.map((r) => r.id), ...repos.filter((r) => r.emblem).map((r) => 'obj:' + r.id), ...creatures.map((c) => c.id)];
     return html`<div class=${open ? 'top away' : 'top'}>
-      <button class="name" aria-label="Valerio Bosco, chi sono" onClick=${() => this.show('chi-sono')}>Valerio Bosco</button>
-      ${!open && html`<button class="quiet" onClick=${() => this.setState({ book: true })}>Erbario</button>`}
-      ${!this.state.failed && html`<button class="quiet" onClick=${() => { if (night && this.creature(open)) this.hide(); this.setState({ night: !night }); }}>${night ? 'Tramonto' : 'Notte'}</button>`}
-      <button class="quiet" onClick=${() => this.setState({ diary: true })}>Diario ${keys.filter((k) => found[k]).length}/${keys.length}</button>
+      <button class="name" aria-label="Valerio Bosco, about me" onClick=${() => this.show('chi-sono')}>Valerio Bosco</button>
+      ${!open && html`<button class="quiet" onClick=${() => this.setState({ book: true })}>Herbarium</button>`}
+      ${!this.state.failed && html`<button class="quiet" onClick=${() => { if (night && this.creature(open)) this.hide(); this.setState({ night: !night }); }}>${night ? 'Sunset' : 'Night'}</button>`}
+      <button class="quiet" onClick=${() => this.setState({ diary: true })}>Journal ${keys.filter((k) => found[k]).length}/${keys.length}</button>
     </div>`;
   }
   renderPath() {
     return html`<div class="path" ref=${(el) => { this.barEl = el; }}>
-      <nav aria-label="Tappe del sentiero">${this.stops().map((id) => html`<button key=${id} class=${'quiet light' + (id === this.state.near ? ' near' : '')} onClick=${() => this.show(id)}>${this.nameOf(id)}</button>`)}</nav>
-      ${!this.state.failed && html`<p class="wide">Scorri, trascina o usa le frecce per camminare. Più vai a destra, più torni indietro nel tempo.</p>`}
+      <nav aria-label="Stops along the path">${this.stops().map((id) => html`<button key=${id} class=${'quiet light' + (id === this.state.near ? ' near' : '')} onClick=${() => this.show(id)}>${this.nameOf(id)}</button>`)}</nav>
+      ${!this.state.failed && html`<p class="wide">Scroll, drag or use the arrow keys to walk. The further right you go, the further back in time.</p>`}
     </div>`;
   }
   renderTree(tree) {
     return html`<div key=${tree.id}>
       ${tree.log.map(([date, text], i) => html`<div class="tagbox" ref=${(el) => { this.tagEls[i] = el; }}>
-        <button class="tag" aria-label=${'Leggi il commit: ' + text} onClick=${() => this.say(`«${text}». Commit del ${formatDate(date)}.`)}><span class="text">${text}</span><time datetime=${date}>${formatDate(date)}</time></button>
+        <button class="tag" aria-label=${'Read the commit: ' + text} onClick=${() => this.say(`“${text}”. Committed on ${formatDate(date)}.`)}><span class="text">${text}</span><time datetime=${date}>${formatDate(date)}</time></button>
       </div>`)}
-      <section class="sign" aria-label="Cartello del progetto" ref=${(el) => { this.signEl = el; }}>
+      <section class="sign" aria-label="Project sign" ref=${(el) => { this.signEl = el; }}>
         <div class="board">
           <h2>${tree.name.replace(/_/g, '_\u200b')}</h2>
           <p>${tree.summary}</p>
-          <p class="facts">Piantato il ${formatDate(tree.born)}. ${tree.languages.join(', ')}.</p>
-          <a class="primary" href=${`${GITHUB}/${tree.name}`} target="_blank" rel="noopener">Apri la repo su GitHub</a>
+          <p class="facts">Planted on ${formatDate(tree.born)}. ${tree.languages.join(', ')}.</p>
+          <a class="primary" href=${`${GITHUB}/${tree.name}`} target="_blank" rel="noopener">Open the repo on GitHub</a>
         </div>
       </section>
     </div>`;
   }
   renderDialog(tree) {
     const { open, lines, page, chars } = this.state, line = lines[page] || '';
-    return html`<section class="dialog" aria-label="Dialogo" ref=${(el) => { this.dialogEl = el; }}>
+    return html`<section class="dialog" aria-label="Dialogue" ref=${(el) => { this.dialogEl = el; }}>
       <canvas class="wide" width="16" height="16" aria-hidden="true" ref=${this.drawFace}></canvas>
       <div class="talk">
         <header>
           <span class="who wide">Valerio</span><h2 class="compact">${this.nameOf(open)}</h2>
           ${!this.creature(open) && html`
-            <button class="quiet bare icon" aria-label="Tappa precedente" onClick=${() => this.hop(-1)}>${icon('M12 4l-6 6 6 6')}</button>
-            <button class="quiet bare icon" aria-label="Tappa successiva" onClick=${() => this.hop(1)}>${icon('M8 4l6 6-6 6')}</button>`}
-          <button class="quiet bare close" aria-label="Torna al sentiero" onClick=${() => this.hide()}><span class="wide">Torna al sentiero</span><span class="compact">${icon('M4 4l12 12M16 4L4 16')}</span></button>
+            <button class="quiet bare icon" aria-label="Previous stop" onClick=${() => this.hop(-1)}>${icon('M12 4l-6 6 6 6')}</button>
+            <button class="quiet bare icon" aria-label="Next stop" onClick=${() => this.hop(1)}>${icon('M8 4l6 6-6 6')}</button>`}
+          <button class="quiet bare close" aria-label="Back to the path" onClick=${() => this.hide()}><span class="wide">Back to the path</span><span class="compact">${icon('M4 4l12 12M16 4L4 16')}</span></button>
         </header>
         <p class="speech" aria-hidden="true">${line.slice(0, chars)}</p>
         <p class="sr" aria-live="polite">${line}</p>
         <div class="actions">
-          ${(chars < line.length || page < lines.length - 1) && html`<button class="primary" onClick=${() => this.advance()}>Continua</button>`}
-          ${tree && html`<button class="quiet light" onClick=${() => { if (this.forest) this.forest.play(open); this.touch(open); }}>Tocca ${tree.touch}</button>`}
-          ${open === 'chi-sono' && html`<a class="link" href=${GITHUB} target="_blank" rel="noopener">Il mio profilo GitHub</a>`}
-          ${tree && html`<a class="link compact" href=${`${GITHUB}/${tree.name}`} target="_blank" rel="noopener">Apri la repo su GitHub</a>`}
+          ${(chars < line.length || page < lines.length - 1) && html`<button class="primary" onClick=${() => this.advance()}>Continue</button>`}
+          ${tree && html`<button class="quiet light" onClick=${() => { if (this.forest) this.forest.play(open); this.touch(open); }}>Touch ${tree.touch}</button>`}
+          ${open === 'chi-sono' && html`<a class="link" href=${GITHUB} target="_blank" rel="noopener">My GitHub profile</a>`}
+          ${tree && html`<a class="link compact" href=${`${GITHUB}/${tree.name}`} target="_blank" rel="noopener">Open the repo on GitHub</a>`}
         </div>
       </div>
     </section>`;
@@ -213,8 +213,8 @@ class Bosco extends Component {
     const { repos } = this.props.data;
     const featured = repos.filter((r) => r.featured);
     const groups = [
-      ['Da dove cominciare', featured],
-      [featured.length ? 'Gli altri alberi' : 'Tutti gli alberi', repos.filter((r) => !r.featured)],
+      ['Where to start', featured],
+      [featured.length ? 'The other trees' : 'All the trees', repos.filter((r) => !r.featured)],
     ];
     const trees = new Map(this.chapters()[0].items.map((t) => [t.key, t.src]));
     const visit = (id) => {
@@ -226,8 +226,8 @@ class Bosco extends Component {
     return html`<dialog class="book" aria-labelledby="book-title" ref=${(el) => { this.book = el; }}
       onClose=${() => this.setState({ book: false })} onKeyDown=${(e) => e.stopPropagation()}>
       <header>
-        <div><small>Valerio Bosco · ${repos.length} progetti</small><h2 id="book-title">Erbario</h2></div>
-        <button class="quiet" onClick=${() => this.book.close()}>Chiudi ×</button>
+        <div><small>Valerio Bosco · ${repos.length} projects</small><h2 id="book-title">Herbarium</h2></div>
+        <button class="quiet" onClick=${() => this.book.close()}>Close ×</button>
       </header>
       ${groups.map(([title, entries]) => entries.length > 0 && html`<section key=${title}>
         <h3>${title}</h3>
@@ -236,8 +236,8 @@ class Bosco extends Component {
           <div>
             <strong>${r.title || this.nameOf(r.id)}</strong> <b>${r.language}</b>
             <p>${r.summary}</p>
-            <button aria-label=${'Vai all’albero di ' + r.name} onClick=${() => visit(r.id)}>Vai all’albero →</button>
-            <a href=${GITHUB + '/' + r.name} aria-label=${'Codice di ' + r.name + ' su GitHub'} target="_blank" rel="noopener">Codice ↗</a>
+            <button aria-label=${'Go to the ' + r.name + ' tree'} onClick=${() => visit(r.id)}>Go to the tree →</button>
+            <a href=${GITHUB + '/' + r.name} aria-label=${r.name + ' code on GitHub'} target="_blank" rel="noopener">Code ↗</a>
           </div>
         </article>`)}
       </section>`)}
@@ -247,10 +247,10 @@ class Bosco extends Component {
   renderDiary() {
     const { found } = this.state, close = () => this.setState({ diary: false });
     return html`<div class="veil" onClick=${(e) => e.target === e.currentTarget && close()}>
-      <section class="diary" role="dialog" aria-modal="true" aria-label="Diario del bosco">
-        <header><h2>Diario del bosco</h2><button ref=${(el) => { this.diaryEl = el; }} onClick=${close}>Chiudi</button></header>
+      <section class="diary" role="dialog" aria-modal="true" aria-label="Forest journal">
+        <header><h2>Forest journal</h2><button ref=${(el) => { this.diaryEl = el; }} onClick=${close}>Close</button></header>
         ${this.chapters().map((c) => html`<div key=${c.title}>
-          <h3>${c.title}: ${c.items.filter((i) => found[i.key]).length} di ${c.items.length}</h3>
+          <h3>${c.title}: ${c.items.filter((i) => found[i.key]).length} of ${c.items.length}</h3>
           <ul>${c.items.map((i) => html`<li key=${i.key} class=${found[i.key] ? '' : 'hidden'}><img src=${i.src} alt="" />${found[i.key] ? i.name : c.hint}</li>`)}</ul>
         </div>`)}
       </section>
@@ -259,17 +259,17 @@ class Bosco extends Component {
 
   render(_, { mode, open, near, arrived, diary, failed }) {
     const repo = this.repo(open), tree = repo && !repo.kind ? repo : null;
-    return html`<main class=${'stage' + (failed ? ' no3d' : '')} tabindex="0" aria-label="Il bosco di Valerio" ref=${(el) => { this.rootEl = el; }} onKeyDown=${(e) => this.onKey(e)}>
+    return html`<main class=${'stage' + (failed ? ' no3d' : '')} tabindex="0" aria-label="Valerio’s forest" ref=${(el) => { this.rootEl = el; }} onKeyDown=${(e) => this.onKey(e)}>
       <div class="scene" ref=${(el) => { this.sceneEl = el; }}></div>
       <button class="label" tabindex="-1" ref=${(el) => { this.labelEl = el; }} onClick=${() => near && this.show(near)}>${this.nameOf(near)}</button>
       ${mode === 'intro' && html`<div class="cover">
         <div class="intro">
           <small>Software engineer</small>
           <h1>Valerio Bosco</h1>
-          <p>Ho trasformato un telefono in un server e scritto pedali per chitarra in Rust. Qui ogni progetto cresce come un albero, un commit alla volta.</p>
+          <p>I turned a phone into a server and wrote guitar pedals in Rust. Here every project grows like a tree, one commit at a time.</p>
           <div class="choices">
-            <button class="primary" onClick=${() => this.enter()}>Entra nel bosco →</button>
-            <button class="index-btn" onClick=${() => this.setState({ book: true })}>Sfoglia i progetti</button>
+            <button class="primary" onClick=${() => this.enter()}>Enter the forest →</button>
+            <button class="index-btn" onClick=${() => this.setState({ book: true })}>Browse the projects</button>
           </div>
           <a href=${GITHUB} target="_blank" rel="noopener">GitHub ↗</a>
         </div></div>`}
@@ -279,7 +279,7 @@ class Bosco extends Component {
       ${tree && this.renderTree(tree)}
       ${open && arrived && this.renderDialog(tree)}
       ${diary && this.renderDiary()}
-      ${failed && !open && mode === 'walk' && html`<p class="notice">Vista 2D · Scegli una tappa in basso o sfoglia l’Erbario.</p>`}
+      ${failed && !open && mode === 'walk' && html`<p class="notice">2D view · Pick a stop below or browse the Herbarium.</p>`}
     </main>`;
   }
 }
@@ -292,5 +292,5 @@ try {
   render(html`<${Bosco} data=${data} />`, root);
 } catch (err) {
   console.error(err);
-  render(html`<p class="notice">Il bosco non si è caricato. Ricarica la pagina, oppure guarda i miei progetti su <a href=${GITHUB}>GitHub</a>.</p>`, root);
+  render(html`<p class="notice">The forest didn’t load. Reload the page, or see my projects on <a href=${GITHUB}>GitHub</a>.</p>`, root);
 }
