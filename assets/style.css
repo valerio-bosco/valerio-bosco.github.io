@@ -18,7 +18,7 @@ a:hover { color: var(--cream); }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 6px; min-height: 44px; padding: 8px 16px; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
 
-.stage { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 440px; overflow: hidden; background: #c98a78; color: var(--cream); font: 17px/1.45 'Alegreya Sans', 'Trebuchet MS', sans-serif; }
+.stage { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #301c2c; color: var(--cream); font: 17px/1.45 'Alegreya Sans', 'Trebuchet MS', sans-serif; }
 .stage:focus { outline: none; }
 .stage:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 .scene { position: absolute; inset: 0; }
@@ -36,11 +36,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--cream); outline
 
 /* l'opacità e la posizione di etichetta, cartellini e cartello le decide la scena (forest.js) */
 .label { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; padding: 6px 16px; border: 2px solid #c39a5e; background: var(--plum); font-weight: 700; white-space: nowrap; }
-
-.intro { position: absolute; left: clamp(20px, 5vw, 72px); top: clamp(28px, 7vh, 72px); max-width: min(420px, calc(100% - 40px)); display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.intro h1 { font-size: clamp(60px, 8vw, 104px); line-height: .86; color: #fff4dc; text-shadow: 0 3px 0 #5b2b3c, 0 0 34px rgba(91, 43, 60, .75); overflow-wrap: normal; }
-.intro p { font-size: 20px; font-weight: 500; line-height: 1.35; text-shadow: 0 1px 3px #4a2233, 0 0 16px #4a2233; }
-.intro button { min-height: 52px; padding: 10px 26px; font-size: 20px; box-shadow: 0 4px 0 #a8602c; }
 
 .top { position: absolute; left: 20px; top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .top .name { padding: 0 6px; background: transparent; color: #fff4dc; font: 600 32px/1 var(--display); text-shadow: 0 2px 0 #5b2b3c, 0 0 14px #5b2b3c; }
@@ -69,7 +64,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--cream); outline
 .board a { align-self: flex-start; min-height: 44px; padding: 10px 16px; border-radius: 5px; text-decoration: none; }
 
 .dialog { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(860px, calc(100% - 24px)); display: flex; gap: 16px; padding: 12px 16px; border-radius: 10px; background: var(--plum-glass); box-shadow: 0 0 0 2px #c39a5e, 0 14px 40px rgba(30, 10, 25, .5); }
-.dialog canvas { flex: none; width: 88px; height: 88px; align-self: center; border-radius: 6px; background: #c98a78; image-rendering: pixelated; }
+.dialog canvas { flex: none; width: 88px; height: 88px; align-self: center; border-radius: 6px; background: #301c2c; image-rendering: pixelated; }
 .dialog .talk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .dialog header { display: flex; align-items: center; gap: 2px; margin: -6px -8px -6px 0; }
 .dialog .who, .dialog h2 { flex: 1; min-width: 0; color: var(--gold-pale); }
@@ -110,3 +105,44 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--cream); outline
   .top .name { font-size: 27px; padding: 0 2px; }
 }
 @media (prefers-reduced-motion: reduce) { .tag { animation: none; } }
+
+/* Copertina, vista 2D ed Erbario */
+/* Ritaglio della parte senza testo della copertina social. */
+.no3d .scene { left: 32%; background: url(anteprima.jpg) 86% center / max(200%,191vh) auto no-repeat; mask-image: linear-gradient(90deg,transparent,#000 25%) }
+.no3d .scene canvas { display: none }
+.cover { position: absolute; inset: 0; overflow: auto; background: linear-gradient(90deg,#271725ed,#321d30bb 29%,transparent 65%); display: flex; align-items: safe center; padding: 5vw 6vw }
+.intro { position: static; display: flex; flex-direction: column; align-items: flex-start; width: 450px; max-width: 100%; gap: 23px }
+.intro h1 { max-width: 4em; color: #fff4dc; text-shadow: 0 3px #5b2b3c; line-height: .9; font-size: clamp(72px,8.5vw,120px) }
+.intro p { max-width: 365px; font-size: 20px; line-height: 1.35; text-shadow: 0 1px 5px #271725; text-wrap: pretty }
+.intro small,.book small,.book h3 { font: bold 13px 'Alegreya Sans'; letter-spacing: .15em; text-transform: uppercase; color: #ffd392 }
+.choices { display: flex; gap: 12px; flex-wrap: wrap }
+.intro button { padding: 9px 18px; min-height: 52px; font-weight: 700; font-size: 18px }
+.intro .index-btn { background: #321d30bb; box-shadow: none; border: 1px solid #ffdfaaab }
+.intro a { text-decoration: none; font-weight: bold }
+.book { width: min(650px,95vw); max-height: 90dvh; padding: 0 5px 24px; background: #ffedc9; color: #3a2230; border: 4px solid #492533; border-radius: 12px; overscroll-behavior: contain }
+.book::backdrop { background: #221022aa }
+.book header { position: sticky; top: 0; background: #ffedc9; display: flex; align-items: center; justify-content: space-between; padding: 18px 5%; border-bottom: 1px solid #b59872 }
+.book h2 { font-size: 52px }
+.book small,.book h3 { color: #873826 }
+.book h3 { padding: 24px 5% 0 }
+.book article { display: grid; grid-template-columns: 18% 1fr; gap: 4%; margin: 0 5%; padding: 16px 0 8px; border-bottom: 1px solid #b59872 }
+.book img { width: 100%; height: 100px; object-fit: contain; image-rendering: pixelated }
+.book strong { font-size: 23px; overflow-wrap: anywhere }
+.book b { color: #813325; margin-left: 8px; font-size: 15px }
+.book article button,.book a { color: #782616; background: none; font-weight: 700; padding: 0 15px 0 0; text-decoration: underline; text-underline-offset: 4px }
+.book :focus-visible { outline: 2px solid #943a1e }
+.book article button:hover,.book a:hover { color: #241326 }
+@media(max-width: 759px) {
+.no3d .scene { left: 0; background-size: max(240%,191vh) auto; background-position: 74% center; mask-image: none }
+.cover { align-items: safe flex-end; padding: 26px 6%; background: linear-gradient(0deg,#271725 0%,#271725e8 28%,transparent 85%) }
+.intro { gap: 15px }
+.intro h1 { font-size: clamp(49px,14vw,76px); max-width: 100% }
+.intro p { font-size: 18px }
+.intro button { font-size: 16px; padding: 8px 11px; min-height: 46px }
+.choices { gap: 8px }
+.top { flex-wrap: wrap }
+.top button { padding: 6px 9px }
+ }
+
+.no3d .notice { top: auto; bottom: 115px; right: auto; max-width: 90%; padding: 8px 14px }
+@media(max-width: 759px) { .no3d .notice { bottom: 92px } }
