@@ -345,11 +345,11 @@
     const blur = (from, to, x, y, cut) => { blurMat.uniforms.t.value = from.texture; blurMat.uniforms.d.value.set(x / to.width, y / to.height); blurMat.uniforms.cut.value = cut || 0; pass(blurMat, to); };
 
     // ---- Stato ----
-    let W = 1, H = 1, scale = 1, night = opts.night ? 1 : 0, nightGoal = night, mode = opts.start || 'intro', selected = null, hovered = null, nearest = null;
+    let W = 1, H = 1, scale = 1, night = opts.night ? 1 : 0, nightGoal = night, mode = opts.start || 'intro', selected = null, hovered = null, nearest = null, shown = null;
     const mouse = { x: 0, y: 0 }, soft = { x: 0, y: 0 }, cam = { x: 9.2, y: 6.2, z: 25, ly: 3.7, ox: 0, oy: 0 };
     let arrived = null, heroZ = pathZ(4.4), popId = null, popT = 9;
     let running = true, paused = false, raf = 0, last = 0, time = 0, slow = 0.016, frames = 0, stale = true, drawn = '';
-    let hoverAt = null, fling = 0;
+    let hoverAt = null, pointer = null, fling = 0;
     // Le ombre degli sprite non oscillano: si ridisegnano solo quando si muove chi le proietta, o il sole che segue la camera.
     renderer.shadowMap.autoUpdate = false;
     let shadowKey = '';
@@ -460,16 +460,21 @@
       if (mode === 'walk' && !selected) {
         let best = null, bd = 3.4;
         targets.forEach((t) => { if (!here(t)) return; const d = Math.abs((t.id === 'bosco-fitto' ? clamp(heroX, t.x - 6, t.x + 6) : t.x) - heroX) - (t.nightOnly ? 1.4 : 0); if (d < bd) { bd = d; best = t; } });
-        const id = best ? best.id : null; if (id !== nearest) { nearest = id; if (opts.onNear) opts.onNear(id); }
+        nearest = best ? best.id : null;
       }
-      const lit = selected || hovered || (mode === 'walk' ? nearest : null);
-      targets.forEach((t) => { const goal = t.id === lit && !sel ? 0.16 : 0; t.glow = lerp(t.glow || 0, goal, ease(8, dt)); t.meshes.forEach((m) => m.material.color.setRGB(1 + t.glow * 2, 1 + t.glow * 1.7, 1 + t.glow * 1.2)); });
-      if (hoverAt && mode === 'walk') { const id = pick(hoverAt); hoverAt = null; hovered = selected ? null : id; canvas.style.cursor = (selected ? id && id !== selected : id) ? 'pointer' : 'grab'; }
+      if (hoverAt && mode === 'walk') { const id = pick(hoverAt), other = id === 'object' || id === selected ? null : id; pointer = hoverAt; hoverAt = null; hovered = other; canvas.style.cursor = id && id !== selected ? 'pointer' : 'grab'; }
+      // L'etichetta nomina l'albero sotto il puntatore, altrimenti il più vicino a chi cammina. Il nome lo scrive l'interfaccia, quindi va avvisata a ogni cambio.
+      const lit = mode === 'walk' ? hovered || (selected ? null : nearest) : null;
+      if (lit !== shown) { shown = lit; if (opts.onNear) opts.onNear(lit); }
+      targets.forEach((t) => { const goal = t.id === lit ? 0.16 : 0; t.glow = lerp(t.glow || 0, goal, ease(8, dt)); t.meshes.forEach((m) => m.material.color.setRGB(1 + t.glow * 2, 1 + t.glow * 1.7, 1 + t.glow * 1.2)); });
       if (opts.label) {
-        const show = mode === 'walk' && !selected && (hovered || nearest), t = show && targets.find((q) => q.id === show);
+        const t = lit && targets.find((q) => q.id === lit);
         if (t) {
           const p = new T.Vector3(t.id === 'bosco-fitto' ? clamp(heroX + 2, t.x - 5, t.x + 5) : t.x, Math.min(t.height * 0.5 + 0.9, 3.4), t.z + 1).project(camera), bw = opts.label.offsetWidth;
-          opts.label.style.transform = `translate(${clamp((p.x * 0.5 + 0.5) * W - bw / 2, 12, W - bw - 12)}px, ${(0.5 - p.y * 0.5) * H}px)`;
+          let x = (p.x * 0.5 + 0.5) * W - bw / 2, y = (0.5 - p.y * 0.5) * H;
+          // in primo piano segue il puntatore, così non finisce dietro al cartello
+          if (selected && pointer) { const b = host.getBoundingClientRect(); x = pointer.clientX - b.left - bw / 2; y = Math.max(12, pointer.clientY - b.top - opts.label.offsetHeight - 14); }
+          opts.label.style.transform = `translate(${clamp(x, 12, W - bw - 12)}px, ${y}px)`;
         }
         opts.label.style.opacity = t ? 1 : 0; opts.label.style.pointerEvents = t ? 'auto' : 'none';
       }
@@ -534,7 +539,7 @@
       return hit ? hit.object.userData.id : null;
     }
     const LIMIT = [-6, 86];
-    const walk = (dx) => { goalX = clamp(goalX + dx, LIMIT[0], LIMIT[1]); };
+    const walk = (dx) => { hovered = null; goalX = clamp(goalX + dx, LIMIT[0], LIMIT[1]); };
     let drag = null;
     const on = {
       pointermove(e) {
@@ -564,12 +569,14 @@
         else if (!id) { const b = host.getBoundingClientRect(); walk(((e.clientX - b.left) / b.width - 0.5) * 12); }
       },
       pointercancel(e) { if (drag && e.pointerId === drag.id) { drag = null; mouse.x = 0; } },
-      pointerleave() { hoverAt = hovered = null; if (!drag) mouse.x = mouse.y = 0; },
+      pointerleave(e) { if (opts.label && e.relatedTarget === opts.label) return; hoverAt = hovered = null; if (!drag) mouse.x = mouse.y = 0; },
       wheel(e) { if (mode !== 'walk' || selected) return; e.preventDefault(); walk((Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * (e.deltaMode ? 0.35 : 0.011)); },
     };
     canvas.style.touchAction = 'none';
     for (const k in on) canvas.addEventListener(k, on[k], k === 'wheel' ? { passive: false } : undefined);
     document.addEventListener('visibilitychange', wake);
+    const offLabel = (e) => { if (e.relatedTarget !== canvas) hovered = null; };
+    if (opts.label) opts.label.addEventListener('pointerleave', offLabel);
     const ro = new ResizeObserver(() => { stale = true; if (!raf) { step(0); draw(); } }); ro.observe(host);
     resize(); applyHour(); wake();
 
@@ -583,7 +590,7 @@
       setNight(v) { nightGoal = v ? 1 : 0; },
       // per le prove: avanza la scena di n secondi e disegna un solo fotogramma
       advance(sec) { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; for (let t = 0; t < sec; t += 0.05) step(0.05); draw(); },
-      destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', wake); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored); disposables.forEach((d) => d.dispose()); [main, rtA, rtB, rtC, rtD].forEach((t) => t.dispose()); renderer.dispose(); canvas.remove(); },
+      destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('visibilitychange', wake); if (opts.label) opts.label.removeEventListener('pointerleave', offLabel); canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onRestored); disposables.forEach((d) => d.dispose()); [main, rtA, rtB, rtC, rtD].forEach((t) => t.dispose()); renderer.dispose(); canvas.remove(); },
     };
   }
   window.BoscoForest = { mount };

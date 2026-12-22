@@ -36,7 +36,7 @@ function setup({ calm = false, width = 1200, height = 700, ...opts } = {}) {
     constructor({ canvas }) { this.canvas = canvas; this.shadowMap = {}; }
     setPixelRatio() {} setRenderTarget() {} dispose() {}
     setSize(w, h) { stats.sizes++; this.canvas.width = w; this.canvas.height = h; }
-    render(scene) { if (scene.fog) { stats.frames++; stats.scene = scene; if (this.shadowMap.needsUpdate || this.shadowMap.autoUpdate !== false) stats.shadows++; this.shadowMap.needsUpdate = false; } }
+    render(scene) { scene.updateMatrixWorld(); if (scene.fog) { stats.frames++; stats.scene = scene; if (this.shadowMap.needsUpdate || this.shadowMap.autoUpdate !== false) stats.shadows++; this.shadowMap.needsUpdate = false; } }
   } };
   global.performance = { now: () => now };
   for (const file of ['sprites', 'forest']) { const p = path.join(ROOT, `assets/${file}.js`); delete require.cache[p]; require(p); }
@@ -156,6 +156,26 @@ test('la spinta di un gesto veloce si esaurisce da sola, e il secondo dito è ig
   const rest = s.hero(); s.run(1);
   assert.ok(rest > early && rest < early + 8, `${early} -> ${rest}`);
   assert.equal(s.hero(), rest);
+});
+
+test('l’etichetta nomina l’albero sotto il puntatore, anche con un altro in primo piano', () => {
+  for (const selected of [null, 'attaccatearr']) {
+    const label = new Element(100, 44), named = [];
+    let near = null;
+    const s = setup({ label, onNear: (id) => { near = id; } });
+    s.forest.enter(); s.run(4);
+    if (selected) { s.forest.goTo(selected); s.run(5); assert.equal(near, null); }
+    for (let x = 10; x < 1200; x += 20) {
+      s.pointer('pointermove', x, { pointerType: 'mouse', clientY: 250 }); s.run(0.05);
+      if (near && !named.includes(near)) named.push(near);
+      assert.notEqual(near, selected ?? undefined);
+      // il nome e la posizione parlano dello stesso albero
+      if (near) assert.equal(label.style.opacity, 1);
+    }
+    assert.ok(named.includes(selected ? 'easyserver' : 'openpedal'), named.join());
+    s.pointer('pointerleave', 0); s.run(0.1);
+    assert.equal(near === null, !!selected, 'senza puntatore torna il più vicino, o nessuno');
+  }
 });
 
 test('foschia e uccelli hanno la forma attesa', () => {
