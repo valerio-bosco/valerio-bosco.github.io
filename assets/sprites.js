@@ -346,7 +346,9 @@
   }
 
   // Creature della notte
-  const creature = (id) => art(CREATURES[id], { b: '#6b4a3a', d: '#3f2c30', l: '#a8825c', w: '#f6e6c8', y: '#ffd84a', k: '#1d1420', o: '#e8763a', r: '#b84a2a', c: '#7df2e0', t: '#2faeb0', s: '#d8fff0' });
+  const NIGHT_CREATURE = (id) => art(CREATURES[id], { b: '#6b4a3a', d: '#3f2c30', l: '#a8825c', w: '#f6e6c8', y: '#ffd84a', k: '#1d1420', o: '#e8763a', r: '#b84a2a', c: '#7df2e0', t: '#2faeb0', s: '#d8fff0' });
+  // Anche certe rovine di notte si svegliano: nel diario compaiono accese.
+  const creature = (id) => (RUINS[id] ? flat({ w: ruin(id).width, h: ruin(id).height, layers: [ruin(id), ruinGlow(id)] }) : NIGHT_CREATURE(id));
   const CREATURES = {
     gufo: ['.d........d.', '.dd......dd.', '.dbbbbbbbbd.', '.bwwwbbwwwb.', '.bwyywwyywb.', '.bwykwwkywb.', '.bbwwoowwbb.', 'dbblwoowlbbd', 'dbwlwwwwlwbd', 'dbblwllwlbbd', 'dbbwlwwlwbbd', '.dbblwwlbbd.', '..dbbbbbbd..', '...oo..oo...'],
     funghi: ['......cccc..........', '....ccscccc.........', '...ccccccscc...cc...', '...tctttctct..cscc..', '.....sww.....ccccsc.', '.cc..sww.....tctctt.', 'cscc.sww.......sw...', 'tctt.sww.......sw...', '.sw..sww..cc...sw...', '.sw..sww.tctt..sw...', '.sw..sww..sw...sw...'],
@@ -506,6 +508,15 @@
         return y >= top && !arch;
       }, bricks(12, 9, 23), { moss: 0.65, ivy: [[16, 3, 31], [22, 2, 18], [54, 12, 24], [66, 21, 15]] }).done();
     },
+    muretto() {
+      const w = 68, h = 25;
+      return masonry(w, h, 53, (x, y) => y >= [13, 4, 1, 1, 8, 6, 15, 19][Math.floor(x / 8.6)] + noise2(x >> 1, 2, 53) * 3, bricks(13, 8, 53), { moss: 0.8, ivy: [[21, 3, 15], [46, 8, 12]] }).done();
+    },
+    capitello() {
+      // Il capo di una colonna, caduto e mezzo interrato, con due volute.
+      const w = 36, h = 24, curl = (x, y) => Math.min(Math.hypot(x - 7, y - 10), Math.hypot(x - 28, y - 10));
+      return masonry(w, h, 17, (x, y) => (y < 6 && y >= noise2(x >> 2, 3, 17) * 2) || curl(x, y) < 6.5 || (y >= 6 && Math.abs(x - 17.5) < 11 - (y - 6) * 0.18), (x, y) => { const d = curl(x, y); return [y < 6 ? 1 : 2, y === 6 || (d < 6.5 && d > 3.4 && d < 4.6) || d < 1.2 || (y > 14 && x % 5 === 0)]; }, { moss: 0.7 }).done();
+    },
     scala() {
       const w = 72, h = 42;
       return masonry(w, h, 61, (x, y) => { const s = Math.min(5, Math.floor(x / 10)); return x < 66 + noise2(3, y >> 2, 61) * 6 && y >= h - 7 * (s + 1) + (noise2(x >> 1, 4, 61) > 0.86 ? 2 : 0); },
@@ -546,6 +557,15 @@
     },
   };
   const ruin = (id) => RUINS[id]();
+  // Ramo che entra dall'alto in primo piano, con tralci che pendono.
+  function bough(seed) {
+    const w = 150, h = 62, r = rng(seed), sf = surface(w, h), leaf = RAMPS.far, wood = RAMPS.farBark;
+    for (let x = 0; x < w; x++) { const y = 6 + Math.sin(x * 0.045) * 5 + x * 0.05, t = 5 * (1 - x / w) + 1; for (let k = 0; k < t; k++) sf.px(x, y + k, wood[clamp(3 - k, 0, 3)]); }
+    const clump = (cx, cy, br) => { for (let y = -br; y <= br; y++) for (let x = -br; x <= br; x++) { const px = (cx + x) | 0, py = (cy + y) | 0, n = noise2((px + py) >> 1, (px - py) >> 1, seed); if (Math.hypot(x, y * 1.35) / br + (n - 0.5) * 0.6 < 1) sf.px(px, py, leaf[clamp(Math.round(1.5 - (y / br) * 1.4 + (n - 0.5) * 1.8), 0, 4)]); } };
+    for (let i = 0; i < 17; i++) { const x = 6 + (i / 16) * (w - 20); clump(x, 8 + Math.sin(x * 0.045) * 5 + r() * 9, 8 + r() * 7); }
+    for (let i = 0; i < 9; i++) { const x0 = 8 + r() * (w - 24), len = 16 + r() * 24; for (let k = 0; k < len; k++) { const x = x0 + Math.sin(k * 0.35 + i) * 1.4, y = 18 + k; sf.px(x, y, leaf[1]); if (k % 3 === 0) { const d = k % 2 ? 1 : -1; sf.px(x + d, y, leaf[3]); sf.px(x + d * 2, y + 1, leaf[2]); sf.px(x + d, y + 1, leaf[2]); } } }
+    return sf.done();
+  }
   // Ciò che di notte si accende: stesso formato della rovina, trasparente altrove. null se non c'è nulla.
   function ruinGlow(id) {
     if (id === 'stele') { const sf = surface(30, 56); drawRunes(sf, 11, 16, hex('#9ff5e4')); return sf.done(); }
@@ -553,5 +573,5 @@
     return null;
   }
 
-  window.BoscoSprites = { PPU, rng, hashText, RAMPS, SPECIES, FRUIT, growth, tree, projectTree, flat, conifer, tuft, fern, bush, flower, art, rock, milestone, signpost, lanternPost, campfire, sprout, emblem, creature, traveler, ground, cliff, skyline, haze, bird, ruin, ruinGlow, canvas };
+  window.BoscoSprites = { PPU, rng, hashText, RAMPS, SPECIES, FRUIT, growth, tree, projectTree, flat, conifer, tuft, fern, bush, flower, art, rock, milestone, signpost, lanternPost, campfire, sprout, emblem, creature, traveler, ground, cliff, skyline, haze, bird, ruin, ruinGlow, bough, canvas };
 })();

@@ -178,6 +178,29 @@ test('l’etichetta nomina l’albero sotto il puntatore, anche con un altro in 
   }
 });
 
+test('le rovine che si svegliano si raggiungono solo di notte', () => {
+  for (const { id, x } of DATA.creatures.filter((c) => c.kind === 'ruin')) {
+    let near = null;
+    const s = setup({ onNear: (n) => { near = n; } });
+    s.forest.enter(); s.forest.walk(x - 4.4); s.run(8);
+    assert.notEqual(near, id, 'di giorno è solo pietra');
+    s.forest.setNight(true); s.run(3);
+    assert.equal(near, id);
+    s.forest.goTo(id); s.run(8);
+    assert.deepEqual(s.events.arrived, [id]);
+  }
+});
+
+test('nei primi piani ciò che sta davanti si toglie di mezzo, e poi torna', () => {
+  for (const calm of [false, true]) {
+    const s = setup({ calm }), front = () => { let n = 0; s.stats.scene.traverse((o) => { if (o.position.z > 2.5 && o.material?.map && o.material.transparent && o.visible && !o.isSprite) n++; }); return n; };
+    s.forest.enter(); s.run(1);
+    const all = front(); assert.ok(all > 5);
+    s.forest.goTo('cineforum'); s.run(8); assert.equal(front(), 0);
+    s.forest.release(); s.run(3); assert.equal(front(), all);
+  }
+});
+
 test('foschia e uccelli hanno la forma attesa', () => {
   setup();
   const { haze, bird } = window.BoscoSprites;
