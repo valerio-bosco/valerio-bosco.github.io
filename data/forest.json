@@ -60,7 +60,8 @@
       "emblem": "pedal",
       "object": "un pedale per chitarra",
       "play": "Click. Distorsione accesa: adesso il bosco suona un po’ più sporco.",
-      "touch": "il pedale"
+      "touch": "il pedale",
+      "featured": true
     },
     {
       "id": "attaccatearr",
@@ -132,7 +133,8 @@
       "emblem": "phone",
       "object": "un telefono che fa da server",
       "play": "Vibra, ma non è una chiamata: è un server che ti saluta.",
-      "touch": "il telefono"
+      "touch": "il telefono",
+      "featured": true
     },
     {
       "id": "podglass",
@@ -304,7 +306,9 @@
       "emblem": "books",
       "object": "una pila di libri",
       "play": "Le pagine si sfogliano da sole. Prova a togliere una parola e guarda cosa cambia.",
-      "touch": "la pila di libri"
+      "touch": "la pila di libri",
+      "featured": true,
+      "title": "RAG Explainer"
     },
     {
       "id": "actionstest",
